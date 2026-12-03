@@ -30,7 +30,7 @@ services:
       - key: ENCRYPTION_KEY
         generateValue: true  # random secret for encrypting Klaviyo keys; never change it afterwards
       - key: SCOPES
-        value: write_discounts,read_products
+        value: write_discounts,read_products,write_app_proxy
       - key: SHOPIFY_API_KEY
         sync: false          # "Client ID" from the Shopify Dev Dashboard
       - key: SHOPIFY_API_SECRET

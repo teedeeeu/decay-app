@@ -10,7 +10,7 @@ const shopify = shopifyApp({
   apiKey: process.env.SHOPIFY_API_KEY,
   apiSecretKey: process.env.SHOPIFY_API_SECRET || "",
   apiVersion: ApiVersion.October26,
-  scopes: (process.env.SCOPES || "write_discounts,read_products").split(","),
+  scopes: (process.env.SCOPES || "write_discounts,read_products,write_app_proxy").split(","),
   appUrl: process.env.SHOPIFY_APP_URL || process.env.RENDER_EXTERNAL_URL || "",
   authPathPrefix: "/auth",
   sessionStorage: new PostgreSQLSessionStorage(process.env.DATABASE_URL || "postgres://localhost/decay", {

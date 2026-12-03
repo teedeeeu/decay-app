@@ -7,7 +7,8 @@ embedded = true
 [access_scopes]
 # write_discounts: read/write Decay discounts, their metafields and codes.
 # read_products: show collection/product names in the discount settings.
-scopes = "write_discounts,read_products"
+# write_app_proxy: required by Shopify for apps with an App Proxy (/apps/decay).
+scopes = "write_discounts,read_products,write_app_proxy"
 
 [auth]
 redirect_urls = ["https://decay-app.onrender.com/auth/callback"]
