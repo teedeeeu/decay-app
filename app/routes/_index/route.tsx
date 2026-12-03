@@ -3,13 +3,16 @@ import type { LoaderFunctionArgs, MetaFunction, LinksFunction } from "react-rout
 import { redirect, useLoaderData } from "react-router";
 import "@fontsource-variable/bricolage-grotesque";
 import { publisher } from "../../lib/publisher.server";
+import { SITE_URL } from "../../lib/site";
+import { toPublicSite } from "../../lib/site.server";
 import styles from "./styles.module.css";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const url = new URL(request.url);
   // Shopify opens the app URL with ?shop=… when a merchant launches it.
   if (url.searchParams.get("shop")) throw redirect(`/app?${url.searchParams.toString()}`);
-  return { ...publisher(), origin: url.origin };
+  toPublicSite(request);
+  return { ...publisher(), origin: SITE_URL };
 };
 
 const TITLE = "Decay – discount codes that melt over time | Shopify app";
@@ -25,6 +28,8 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
     { property: "og:description", content: DESCRIPTION },
     { property: "og:type", content: "website" },
     { property: "og:image", content: image },
+    { property: "og:url", content: `${data?.origin ?? ""}/` },
+    { tagName: "link", rel: "canonical", href: `${data?.origin ?? ""}/` },
     { name: "twitter:card", content: "summary_large_image" },
     { name: "theme-color", content: "#FF5A1F" },
   ];

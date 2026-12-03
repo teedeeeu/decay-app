@@ -1,10 +1,18 @@
 import { useLoaderData } from "react-router";
 import { publisher } from "../lib/publisher.server";
+import { SITE_URL } from "../lib/site";
+import { toPublicSite } from "../lib/site.server";
 
-// Public privacy policy, linked from the App Store listing: https://<app>/privacy
-export const loader = async () => ({ ...publisher(), updated: "3 December 2026" });
+// Public privacy policy, linked from the App Store listing: https://getdecay.site/privacy
+export const loader = async ({ request }: { request: Request }) => {
+  toPublicSite(request);
+  return ({ ...publisher(), updated: "3 December 2026" });
+};
 
-export const meta = () => [{ title: "Decay – privacy policy" }];
+export const meta = () => [
+  { title: "Decay – privacy policy" },
+  { tagName: "link", rel: "canonical", href: `${SITE_URL}/privacy` },
+];
 
 export default function Privacy() {
   const p = useLoaderData<typeof loader>();

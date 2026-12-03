@@ -1,10 +1,18 @@
 import { useLoaderData } from "react-router";
 import { publisher } from "../lib/publisher.server";
+import { SITE_URL } from "../lib/site";
+import { toPublicSite } from "../lib/site.server";
 
-// Public terms of service: https://<app>/terms
-export const loader = async () => ({ ...publisher(), updated: "3 December 2026" });
+// Public terms of service: https://getdecay.site/terms
+export const loader = async ({ request }: { request: Request }) => {
+  toPublicSite(request);
+  return ({ ...publisher(), updated: "3 December 2026" });
+};
 
-export const meta = () => [{ title: "Decay – terms of service" }];
+export const meta = () => [
+  { title: "Decay – terms of service" },
+  { tagName: "link", rel: "canonical", href: `${SITE_URL}/terms` },
+];
 
 export default function Terms() {
   const p = useLoaderData<typeof loader>();

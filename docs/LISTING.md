@@ -8,11 +8,11 @@ Partner Dashboard → Apps → Decay → Distribution → App Store listing.
 |---|---|
 | App name | Decay – Melting Discount Codes |
 | App icon | Export "App icon (1200 × 1200)" from the Decay logo canvas as PNG |
-| Privacy policy URL | https://decay-app.onrender.com/privacy |
-| Support URL | https://decay-app.onrender.com/support |
-| Terms of service | https://decay-app.onrender.com/terms |
-| Marketing website | https://decay-app.onrender.com |
-| Screencast URL | https://decay-app.onrender.com/screencast.mp4 |
+| Privacy policy URL | https://getdecay.site/privacy |
+| Support URL | https://getdecay.site/support |
+| Terms of service | https://getdecay.site/terms |
+| Marketing website | https://getdecay.site |
+| Screencast URL | https://getdecay.site/screencast.mp4 |
 | Category | Marketing and conversion → Discounts |
 
 Fill in `PUBLISHER_NAME`, `PUBLISHER_ADDRESS`, `PUBLISHER_VAT` and `SUPPORT_EMAIL` on Render

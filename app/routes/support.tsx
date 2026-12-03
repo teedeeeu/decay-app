@@ -1,10 +1,18 @@
 import { useLoaderData } from "react-router";
 import { publisher } from "../lib/publisher.server";
+import { SITE_URL } from "../lib/site";
+import { toPublicSite } from "../lib/site.server";
 
-// Public support page, linked from the App Store listing: https://<app>/support
-export const loader = async () => publisher();
+// Public support page, linked from the App Store listing: https://getdecay.site/support
+export const loader = async ({ request }: { request: Request }) => {
+  toPublicSite(request);
+  return publisher();
+};
 
-export const meta = () => [{ title: "Decay – support" }];
+export const meta = () => [
+  { title: "Decay – support" },
+  { tagName: "link", rel: "canonical", href: `${SITE_URL}/support` },
+];
 
 export default function Support() {
   const p = useLoaderData<typeof loader>();
