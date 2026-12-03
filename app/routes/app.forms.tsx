@@ -9,6 +9,7 @@ import { addMapping, listMappings, removeMapping } from "../lib/shops.server";
 
 const PROVIDERS = [
   { value: "klaviyo", label: "Klaviyo form" },
+  { value: "shopify", label: "Your theme's newsletter form (Shopify)" },
   { value: "custom", label: "Other form (developer setup)" },
 ];
 
@@ -28,7 +29,8 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     return { ok: true, message: "Form unlinked." };
   }
   const provider = String(form.get("provider") || "");
-  const formId = String(form.get("formId") || "").trim();
+  // The theme's newsletter form has no ID to enter.
+  const formId = provider === "shopify" ? "newsletter" : String(form.get("formId") || "").trim();
   const discountId = String(form.get("discountId") || "");
   if (!PROVIDERS.some((p) => p.value === provider)) return { ok: false, message: "Choose a form type." };
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(formId)) return { ok: false, message: "Enter the form ID (letters and numbers only)." };
@@ -65,8 +67,8 @@ export default function Forms() {
               </s-choice-list>
               <s-text-field
                 name="formId"
-                label="Form ID"
-                details="In Klaviyo: Sign-up forms → open the form; the ID is the last part of the URL (e.g. XyZ12a)."
+                label="Form ID (Klaviyo and other forms)"
+                details="In Klaviyo: Sign-up forms → open the form; the ID is the last part of the URL (e.g. XyZ12a). Leave empty for your theme's newsletter form."
               />
               <s-choice-list name="discountId" label="Discount that issues the codes">
                 {discounts.map((d, i) => (
@@ -76,8 +78,9 @@ export default function Forms() {
                 ))}
               </s-choice-list>
               <s-paragraph>
-                In the form's success step, write <s-text type="strong">{"{DECAY_CODE}"}</s-text> where the code
-                should appear. Decay replaces it once the code is ready.
+                Klaviyo and other forms: in the form's success step, write{" "}
+                <s-text type="strong">{"{DECAY_CODE}"}</s-text> where the code should appear. Your theme's newsletter
+                form: Decay shows the code in a small card after the customer subscribes.
               </s-paragraph>
               <s-button type="submit" variant="primary">Link form</s-button>
             </s-stack>
@@ -99,7 +102,8 @@ export default function Forms() {
               {mappings.map((m) => (
                 <s-table-row key={m.id}>
                   <s-table-cell>
-                    {PROVIDERS.find((p) => p.value === m.provider)?.label ?? m.provider}: {m.formId}
+                    {PROVIDERS.find((p) => p.value === m.provider)?.label ?? m.provider}
+                    {m.provider === "shopify" ? "" : `: ${m.formId}`}
                   </s-table-cell>
                   <s-table-cell>{title(m.discountId)}</s-table-cell>
                   <s-table-cell>

@@ -60,3 +60,42 @@ assert sum(1 for c in calls if c.endswith('/issue')) == 1
 assert any('/discount/FK-0J3G2X7QPM' in c for c in calls)
 assert not errors and responsive
 print("EMBED OK")
+
+# ---- Theme newsletter form: signup reloads the page, code shows in a card ----
+NEWS = """<!doctype html><html><body>
+<form method="post" action="/contact#footer" id="nl">
+  <input type="hidden" name="contact[tags]" value="newsletter">
+  <input type="email" name="contact[email]" id="nle">
+  <button type="submit">Subscribe</button>
+</form>
+<script>
+window.DecayEmbedSettings = {proxy: "/apps/decay", loadingText: "...", emailedText: "inbox", errorText: "ERR", autoApply: true};
+window.__calls = [];
+window.fetch = function(url, opts) {
+  window.__calls.push(String(url));
+  if (String(url).endsWith('/config')) return Promise.resolve(new Response(JSON.stringify({token:'tok', reveal:true, forms:[{provider:'shopify', formId:'newsletter'}]})));
+  if (String(url).endsWith('/issue')) { window.__lastBody = JSON.parse(opts.body); return Promise.resolve(new Response(JSON.stringify({ok:true, code:'FK-NEWS000001', value:'50% off'}))); }
+  return Promise.resolve(new Response('{}'));
+};
+</script>
+<script>__JS__</script></body></html>""".replace("__JS__", JS)
+
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    pg = b.new_page()
+    errors = []
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    pg.route("http://shop.test/**", lambda route: route.fulfill(status=200, content_type="text/html", body=NEWS))
+    pg.goto("http://shop.test/")
+    pg.fill("#nle", "nina@example.com")
+    pg.click("button[type=submit]")          # theme posts and reloads
+    pg.goto("http://shop.test/?customer_posted=true#footer")
+    pg.wait_for_timeout(500)
+    card = pg.evaluate("(() => { const h = document.getElementById('decay-card'); return h ? h.shadowRoot.textContent : null })()")
+    body = pg.evaluate("window.__lastBody")
+    b.close()
+print("card:", card, "body:", body)
+assert card and "FK-NEWS000001" in card and "50% off" in card, card
+assert body["provider"] == "shopify" and body["formId"] == "newsletter" and body["email"] == "nina@example.com"
+assert not errors, errors
+print("NEWSLETTER OK")

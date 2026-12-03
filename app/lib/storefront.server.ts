@@ -11,7 +11,7 @@
 // Billing: without a paid plan, a shop gets FREE_CODES_PER_MONTH new codes a
 // month (billing.server.ts); repeat requests always get the existing code.
 import { signToken, verifyToken } from "./crypto.server";
-import { issueCode, IssueError, type AdminGraphql } from "./codes.server";
+import { firstStepLabel, issueCode, IssueError, type AdminGraphql } from "./codes.server";
 import { codesIssuedSince, findMapping, getShopSettings, listMappings } from "./shops.server";
 import { hit } from "./ratelimit.server";
 import { freeCodesPerMonth, getPlan, startOfMonthUTC } from "./billing.server";
@@ -96,7 +96,9 @@ export async function handleIssue(params: {
     });
     return {
       status: 200,
-      body: settings.revealOnScreen ? { ok: true, code: result.code } : { ok: true, emailed: true },
+      body: settings.revealOnScreen
+        ? { ok: true, code: result.code, value: firstStepLabel(result.discount.config, result.currency) }
+        : { ok: true, emailed: true },
     };
   } catch (err) {
     if (err instanceof IssueError) {

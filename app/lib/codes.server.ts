@@ -16,6 +16,14 @@ async function gql<T = any>(admin: AdminGraphql, query: string, variables?: Reco
   return body.data as T;
 }
 
+/** What the code is worth right after it's issued, e.g. "50% off" or "10 EUR off". */
+export function firstStepLabel(config: any, currency: string): string | null {
+  const first = sortedTiers(config)[0] as any;
+  const v = Number(first?.value ?? first?.percentage);
+  if (!(v > 0)) return null;
+  return config.valueType === "amount" ? `${v} ${currency} off` : `${v}% off`;
+}
+
 export function hashEmail(email: string): string {
   return createHash("sha256").update(email.trim().toLowerCase()).digest("hex");
 }
@@ -122,7 +130,7 @@ export async function createCode(
   throw new IssueError("createFailed", "Could not create a unique code");
 }
 
-export type IssueResult = { code: string; created: boolean; discount: DecayDiscount };
+export type IssueResult = { code: string; created: boolean; discount: DecayDiscount; currency: string };
 
 /**
  * Returns the customer's code for this discount, creating it on first request.
@@ -147,7 +155,7 @@ export async function issueCode(params: {
     "SELECT code FROM decay_issued_code WHERE shop = $1 AND discount_id = $2 AND email_hash = $3",
     [shop, discountId, emailHash],
   );
-  if (existing.rows[0]) return { code: existing.rows[0].code, created: false, discount };
+  if (existing.rows[0]) return { code: existing.rows[0].code, created: false, discount, currency };
 
   if (beforeCreate) await beforeCreate();
   await ensureShop(shop);
@@ -163,7 +171,7 @@ export async function issueCode(params: {
   const created = finalCode === code;
 
   if (created) await notifyKlaviyo({ shop, email, code, discount, currency, fetchImpl });
-  return { code: finalCode, created, discount };
+  return { code: finalCode, created, discount, currency };
 }
 
 async function notifyKlaviyo(p: {

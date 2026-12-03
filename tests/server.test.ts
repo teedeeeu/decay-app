@@ -116,6 +116,7 @@ describe("issue endpoint", () => {
     const code = r.body.code as string;
     expect(parseCode(code, "FK-")).toBe(localHourIndex("2026-12-04", 15));
     expect(fake.created).toEqual([code]);
+    expect(r.body.value).toBe("50% off");
   });
 
   it("returns the same code on a repeat request (case-insensitive email), without creating another", async () => {
