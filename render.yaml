@@ -1,0 +1,41 @@
+# Render Blueprint: creates the app server and its database in one go.
+# Render → New → Blueprint → pick the decay-app repo. See docs/SETUP.md.
+databases:
+  - name: decay-db
+    plan: basic-256mb        # the free plan deletes the database after 30 days
+    region: frankfurt
+    databaseName: decay
+    postgresMajorVersion: "16"
+
+services:
+  - type: web
+    name: decay-app
+    runtime: node
+    plan: starter            # the free plan sleeps; Shopify webhooks need a fast answer
+    region: frankfurt
+    branch: main
+    autoDeploy: true
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22.12.0"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: decay-db
+          property: connectionString
+      - key: ENCRYPTION_KEY
+        generateValue: true  # random secret for encrypting Klaviyo keys; never change it afterwards
+      - key: SCOPES
+        value: write_discounts,read_products
+      - key: SHOPIFY_API_KEY
+        sync: false          # "Client ID" from the Shopify Dev Dashboard
+      - key: SHOPIFY_API_SECRET
+        sync: false          # "Client secret" from the Shopify Dev Dashboard
+      - key: APP_HANDLE
+        value: decay
+      - key: BILLING_REQUIRED
+        value: "false"       # set to "true" once pricing plans exist

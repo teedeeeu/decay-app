@@ -2,7 +2,7 @@
 # `shopify app config link` (see docs/SETUP.md). Replace YOUR-APP-URL with the
 # Render URL, e.g. https://decay-app.onrender.com
 client_id = ""
-name = "Decay – time-based discount codes"
+name = "Decay"
 application_url = "https://YOUR-APP-URL"
 embedded = true
 

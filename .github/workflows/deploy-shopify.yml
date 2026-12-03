@@ -1,0 +1,31 @@
+# Pushes the app configuration and extensions (discount function, settings
+# block, theme embed) to Shopify whenever they change on main.
+# Needs one repository secret, SHOPIFY_APP_AUTOMATION_TOKEN (Dev Dashboard →
+# your app → Settings → App Automation Token), and the repository variable
+# SHOPIFY_DEPLOY_ENABLED=true. See docs/SETUP.md.
+name: Deploy to Shopify
+on:
+  push:
+    branches: [main]
+    paths:
+      - "extensions/**"
+      - "shopify.app.toml"
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: ${{ vars.SHOPIFY_DEPLOY_ENABLED == 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm --workspace extensions/decay-discount test
+      - name: Deploy
+        env:
+          SHOPIFY_APP_AUTOMATION_TOKEN: ${{ secrets.SHOPIFY_APP_AUTOMATION_TOKEN }}
+          COMMIT_URL: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
+        run: npx shopify app deploy --allow-updates --source-control-url "$COMMIT_URL"

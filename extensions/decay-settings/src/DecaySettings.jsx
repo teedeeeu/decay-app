@@ -1,0 +1,419 @@
+import "@shopify/ui-extensions/preact";
+import { render } from "preact";
+import { useEffect, useMemo, useState } from "preact/hooks";
+import {
+  validateConfig,
+  configWarnings,
+  buildInputVariables,
+  sortedTiers,
+  MAX_FIXED_TIERS,
+  MAX_RELATIVE_TIERS,
+  CONFIG_VERSION,
+} from "../../decay-discount/src/decay.js";
+
+export default async () => {
+  render(<App />, document.body);
+};
+
+// ---------------------------------------------------------------------------
+// Form state <-> stored config
+// ---------------------------------------------------------------------------
+
+const TIMES = Array.from({ length: 96 }, (_, i) => {
+  const h = String(Math.floor(i / 4)).padStart(2, "0");
+  const m = String((i % 4) * 15).padStart(2, "0");
+  return `${h}:${m}`;
+});
+
+const DEFAULT_RELATIVE_TIERS = [
+  { value: "50", afterHours: "0" },
+  { value: "30", afterHours: "48" },
+  { value: "10", afterHours: "96" },
+];
+
+function fromConfig(raw) {
+  const cfg = raw && typeof raw === "object" ? raw : {};
+  const mode = cfg.mode === "relative" ? "relative" : "fixed";
+  const tiers = Array.isArray(cfg.tiers)
+    ? cfg.tiers.map((t) => ({
+        value: String(t.value ?? t.percentage ?? ""),
+        date: (t.startsAt || "").slice(0, 10),
+        time: (t.startsAt || "").slice(11, 16) || "09:00",
+        afterHours: t.afterHours === undefined ? "" : String(t.afterHours),
+      }))
+    : [];
+  return {
+    mode,
+    valueType: cfg.valueType === "amount" ? "amount" : "percentage",
+    tiers: tiers.length ? tiers : [{ value: "", date: "", time: "09:00", afterHours: "0" }],
+    codePrefix: cfg.codePrefix ?? "",
+    endsAfterHours: cfg.endsAfterHours === undefined ? "144" : String(cfg.endsAfterHours),
+    appliesTo: ["all", "collections", "products"].includes(cfg.appliesTo) ? cfg.appliesTo : "all",
+    productIds: cfg.productIds || [],
+    collectionIds: cfg.collectionIds || [],
+    minimumType: cfg.minimum?.type || "none",
+    minimumValue: cfg.minimum?.value ? String(cfg.minimum.value) : "",
+  };
+}
+
+const num = (s) => (s === "" || s === null || s === undefined ? NaN : Number(s));
+
+function toConfig(f) {
+  return {
+    version: CONFIG_VERSION,
+    mode: f.mode,
+    valueType: f.valueType,
+    tiers: f.tiers.map((t) =>
+      f.mode === "fixed"
+        ? { value: num(t.value), startsAt: t.date && t.time ? `${t.date}T${t.time}:00` : "" }
+        : { value: num(t.value), afterHours: num(t.afterHours) },
+    ),
+    ...(f.mode === "relative"
+      ? { codePrefix: f.codePrefix.trim().toUpperCase(), endsAfterHours: num(f.endsAfterHours) }
+      : {}),
+    appliesTo: f.appliesTo,
+    productIds: f.appliesTo === "products" ? f.productIds : [],
+    collectionIds: f.appliesTo === "collections" ? f.collectionIds : [],
+    minimum: { type: f.minimumType, value: f.minimumType === "none" ? 0 : num(f.minimumValue) },
+  };
+}
+
+const MESSAGES = {
+  noTiers: "Add at least one step.",
+  tooManyTiers: "Too many steps.",
+  invalidValue: "Every step needs a value above 0 (and at most 100%).",
+  invalidStart: "Every step needs a date and time.",
+  invalidAfterHours: "Every step needs a whole number of hours (0 or more).",
+  duplicateStart: "Two steps start at the same moment.",
+  invalidPrefix: "The code prefix can only use A–Z, 0–9 and -, up to 10 characters.",
+  invalidEndsAfter: "\"Code valid for\" must be a whole number of hours (0 = no expiry).",
+  noCollections: "Choose at least one collection.",
+  tooManyCollections: "Choose at most 100 collections.",
+  noProducts: "Choose at least one product.",
+  invalidMinimum: "Enter a minimum above 0, or choose \"No minimum\".",
+};
+
+const WARNINGS = {
+  notDecreasing: "A later step isn't lower than the one before it. Customers who wait would get more.",
+  firstTierNotZero: "The first step doesn't start at 0 hours, so a new code gives no discount at first.",
+  tierAfterExpiry: "A step starts after the code has expired, so it will never apply.",
+};
+
+function formatDate(date, time) {
+  if (!date) return "";
+  const d = new Date(`${date}T${time || "00:00"}:00`);
+  return `${d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })} ${time}`;
+}
+
+// ---------------------------------------------------------------------------
+// UI
+// ---------------------------------------------------------------------------
+
+function App() {
+  const { applyMetafieldChange, data, query, resourcePicker, discounts } = shopify;
+
+  const stored = useMemo(() => {
+    const mf = data?.metafields?.find((m) => m.key === "decay-config");
+    try {
+      return JSON.parse(mf?.value || "null");
+    } catch {
+      return null;
+    }
+  }, [data?.metafields]);
+
+  const [form, setForm] = useState(() => {
+    const f = fromConfig(stored);
+    if (!stored) f.tiers = [{ value: "30", date: "", time: "09:00", afterHours: "0" }];
+    return f;
+  });
+  const [initial] = useState(form);
+  const [showErrors, setShowErrors] = useState(false);
+  const [currency, setCurrency] = useState("");
+  const [names, setNames] = useState({}); // gid -> title
+
+  const set = (patch) => setForm((f) => ({ ...f, ...patch }));
+  const setTier = (i, patch) => setForm((f) => ({ ...f, tiers: f.tiers.map((t, j) => (j === i ? { ...t, ...patch } : t)) }));
+
+  // Decay only makes product discounts.
+  useEffect(() => {
+    const classes = discounts?.discountClasses?.value ?? [];
+    if (classes.length !== 1 || classes[0] !== "product") discounts?.updateDiscountClasses?.(["product"]);
+  }, []);
+
+  // Shop currency and titles of already-selected products/collections.
+  useEffect(() => {
+    (async () => {
+      const ids = [...(form.productIds || []), ...(form.collectionIds || [])];
+      const res = await query(
+        `query Names($ids: [ID!]!) {
+          shop { currencyCode }
+          nodes(ids: $ids) { id ... on Product { title } ... on Collection { title } }
+        }`,
+        { variables: { ids } },
+      );
+      setCurrency(res?.data?.shop?.currencyCode || "");
+      const map = {};
+      for (const n of res?.data?.nodes || []) if (n?.id) map[n.id] = n.title;
+      setNames(map);
+    })();
+  }, []);
+
+  const config = toConfig(form);
+  const errors = validateConfig(config);
+  const warnings = errors.length ? [] : configWarnings(config);
+  const maxTiers = form.mode === "fixed" ? MAX_FIXED_TIERS : MAX_RELATIVE_TIERS;
+  const unit = form.valueType === "percentage" ? "%" : currency;
+
+  async function save() {
+    if (errors.length) {
+      setShowErrors(true);
+      throw new Error("Decay settings are incomplete");
+    }
+    await applyMetafieldChange({
+      type: "updateMetafield",
+      namespace: "$app",
+      key: "decay-config",
+      value: JSON.stringify(config),
+      valueType: "json",
+    });
+    await applyMetafieldChange({
+      type: "updateMetafield",
+      namespace: "$app",
+      key: "decay-input",
+      value: JSON.stringify(buildInputVariables(config)),
+      valueType: "json",
+    });
+  }
+
+  function changeMode(mode) {
+    if (mode === form.mode) return;
+    const empty = form.tiers.every((t) => !t.value);
+    set({
+      mode,
+      tiers:
+        mode === "relative" && (empty || form.tiers.every((t) => !t.afterHours || t.afterHours === "0"))
+          ? DEFAULT_RELATIVE_TIERS.map((t) => ({ ...t, date: "", time: "09:00" }))
+          : form.tiers.slice(0, mode === "fixed" ? MAX_FIXED_TIERS : MAX_RELATIVE_TIERS),
+    });
+  }
+
+  async function pick(type) {
+    const key = type === "product" ? "productIds" : "collectionIds";
+    const selection = await resourcePicker({
+      type,
+      multiple: true,
+      action: "select",
+      selectionIds: form[key].map((id) => ({ id })),
+    });
+    if (!selection) return;
+    setNames((n) => ({ ...n, ...Object.fromEntries(selection.map((s) => [s.id, s.title])) }));
+    set({ [key]: selection.map((s) => s.id) });
+  }
+
+  const preview = sortedTiers(config)
+    .filter((t) => t.value > 0)
+    .map((t) =>
+      form.mode === "fixed"
+        ? `${formatDate(t.startsAt?.slice(0, 10), t.startsAt?.slice(11, 16))} → ${t.value}${unit === "%" ? "%" : ` ${unit}`}`
+        : `${t.afterHours} h → ${t.value}${unit === "%" ? "%" : ` ${unit}`}`,
+    );
+  if (form.mode === "relative" && config.endsAfterHours > 0) preview.push(`${config.endsAfterHours} h → code expires`);
+
+  return (
+    <s-function-settings
+      onSubmit={(event) => event.waitUntil?.(save())}
+      onReset={() => {
+        setForm(initial);
+        setShowErrors(false);
+      }}
+    >
+      <s-heading>Decay</s-heading>
+
+      {showErrors && errors.length ? (
+        <s-banner tone="critical" heading="Fix these before saving">
+          <s-unordered-list>
+            {[...new Set(errors.map((e) => MESSAGES[e.code] || e.code))].map((m) => (
+              <s-list-item key={m}>{m}</s-list-item>
+            ))}
+          </s-unordered-list>
+        </s-banner>
+      ) : null}
+      {warnings.map((w) => (
+        <s-banner key={w.code} tone="warning">
+          {WARNINGS[w.code]}
+        </s-banner>
+      ))}
+
+      <s-section>
+        <s-stack gap="base">
+          <s-select label="How the value drops" value={form.mode} onChange={(e) => changeMode(e.currentTarget.value)}>
+            <s-option value="fixed">Fixed schedule – one shared code, changes at set dates</s-option>
+            <s-option value="relative">Per-customer countdown – unique codes, counted from signup</s-option>
+          </s-select>
+          <s-select label="Discount type" value={form.valueType} onChange={(e) => set({ valueType: e.currentTarget.value })}>
+            <s-option value="percentage">Percentage off</s-option>
+            <s-option value="amount">Fixed amount off{currency ? ` (${currency})` : ""}</s-option>
+          </s-select>
+        </s-stack>
+      </s-section>
+
+      <s-section heading="Steps">
+        <s-stack gap="base">
+          {form.mode === "relative" ? (
+            <s-text color="subdued">
+              Hours are counted from the moment the customer's code was issued. Steps switch in 2-hour blocks, never
+              early.
+            </s-text>
+          ) : (
+            <s-text color="subdued">Times use your store's time zone. Up to {MAX_FIXED_TIERS} steps.</s-text>
+          )}
+          {form.tiers.map((t, i) => (
+            <s-stack key={i} direction="inline" gap="base" alignItems="end">
+              <s-box inlineSize="120px">
+                <s-number-field
+                  label={i === 0 ? "Value" : ""}
+                  labelAccessibilityVisibility={i === 0 ? "visible" : "exclusive"}
+                  value={t.value}
+                  min={0}
+                  max={form.valueType === "percentage" ? 100 : undefined}
+                  suffix={unit}
+                  onInput={(e) => setTier(i, { value: e.currentTarget.value })}
+                />
+              </s-box>
+              {form.mode === "fixed" ? (
+                <>
+                  <s-date-field
+                    label={i === 0 ? "From date" : ""}
+                    labelAccessibilityVisibility={i === 0 ? "visible" : "exclusive"}
+                    value={t.date}
+                    onChange={(e) => setTier(i, { date: e.currentTarget.value })}
+                  />
+                  <s-select
+                    label={i === 0 ? "Time" : ""}
+                    labelAccessibilityVisibility={i === 0 ? "visible" : "exclusive"}
+                    value={t.time}
+                    onChange={(e) => setTier(i, { time: e.currentTarget.value })}
+                  >
+                    {TIMES.map((x) => (
+                      <s-option key={x} value={x}>
+                        {x}
+                      </s-option>
+                    ))}
+                  </s-select>
+                </>
+              ) : (
+                <s-box inlineSize="160px">
+                  <s-number-field
+                    label={i === 0 ? "From hour" : ""}
+                    labelAccessibilityVisibility={i === 0 ? "visible" : "exclusive"}
+                    value={t.afterHours}
+                    min={0}
+                    step={1}
+                    suffix="h"
+                    onInput={(e) => setTier(i, { afterHours: e.currentTarget.value })}
+                  />
+                </s-box>
+              )}
+              {form.tiers.length > 1 ? (
+                <s-button
+                  variant="tertiary"
+                  accessibilityLabel="Remove step"
+                  onClick={() => set({ tiers: form.tiers.filter((_, j) => j !== i) })}
+                >
+                  <s-icon type="x-circle" />
+                </s-button>
+              ) : null}
+            </s-stack>
+          ))}
+          {form.tiers.length < maxTiers ? (
+            <s-button
+              onClick={() =>
+                set({ tiers: [...form.tiers, { value: "", date: "", time: "09:00", afterHours: "" }] })
+              }
+            >
+              Add step
+            </s-button>
+          ) : null}
+        </s-stack>
+      </s-section>
+
+      {form.mode === "relative" ? (
+        <s-section heading="Codes">
+          <s-stack gap="base">
+            <s-text-field
+              label="Code prefix"
+              details="Codes look like WELCOME-0J3G2X7QPM. A–Z, 0–9 and -, up to 10 characters."
+              value={form.codePrefix}
+              maxLength={10}
+              onInput={(e) => set({ codePrefix: e.currentTarget.value.toUpperCase() })}
+            />
+            <s-number-field
+              label="Code valid for"
+              details="Hours after the code is issued. 0 = no expiry (the discount's end date still applies)."
+              value={form.endsAfterHours}
+              min={0}
+              step={1}
+              suffix="h"
+              onInput={(e) => set({ endsAfterHours: e.currentTarget.value })}
+            />
+            <s-text color="subdued">
+              Tip: under Maximum discount uses, turn on "Limit to one use per customer". All codes of this discount
+              share one usage counter.
+            </s-text>
+          </s-stack>
+        </s-section>
+      ) : null}
+
+      <s-section heading="Applies to">
+        <s-stack gap="base">
+          <s-select value={form.appliesTo} label="Products" onChange={(e) => set({ appliesTo: e.currentTarget.value })}>
+            <s-option value="all">All products</s-option>
+            <s-option value="collections">Specific collections</s-option>
+            <s-option value="products">Specific products</s-option>
+          </s-select>
+          {form.appliesTo !== "all" ? (
+            <s-stack gap="small-200">
+              <s-button onClick={() => pick(form.appliesTo === "products" ? "product" : "collection")}>
+                {form.appliesTo === "products" ? "Choose products" : "Choose collections"}
+              </s-button>
+              {(form.appliesTo === "products" ? form.productIds : form.collectionIds).map((id) => (
+                <s-text key={id}>• {names[id] || id.split("/").pop()}</s-text>
+              ))}
+            </s-stack>
+          ) : null}
+          <s-select
+            label="Minimum purchase"
+            value={form.minimumType}
+            onChange={(e) => set({ minimumType: e.currentTarget.value })}
+          >
+            <s-option value="none">No minimum</s-option>
+            <s-option value="subtotal">Minimum amount{currency ? ` (${currency})` : ""}</s-option>
+            <s-option value="quantity">Minimum number of items</s-option>
+          </s-select>
+          {form.minimumType !== "none" ? (
+            <s-number-field
+              label={form.minimumType === "subtotal" ? "Minimum amount" : "Minimum items"}
+              details="Counted over the products this discount applies to."
+              value={form.minimumValue}
+              min={0}
+              onInput={(e) => set({ minimumValue: e.currentTarget.value })}
+            />
+          ) : null}
+        </s-stack>
+      </s-section>
+
+      {preview.length ? (
+        <s-section heading="Preview">
+          <s-stack gap="small-200">
+            {preview.map((line) => (
+              <s-text key={line}>{line}</s-text>
+            ))}
+            {form.mode === "fixed" ? (
+              <s-text color="subdued">Before the first step the code gives no discount. Match the start date above.</s-text>
+            ) : null}
+          </s-stack>
+        </s-section>
+      ) : null}
+    </s-function-settings>
+  );
+}

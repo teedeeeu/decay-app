@@ -1,0 +1,51 @@
+{%- comment -%}
+  Decay app embed: shows a customer's Decay code in a signup form's success
+  message. Put {DECAY_CODE} in the success text of a form linked in the app.
+{%- endcomment -%}
+<script>
+  window.DecayEmbedSettings = {
+    proxy: {{ routes.root_url | append: '/apps/decay' | replace: '//', '/' | json }},
+    loadingText: {{ block.settings.loading_text | json }},
+    emailedText: {{ block.settings.emailed_text | json }},
+    errorText: {{ block.settings.error_text | json }},
+    autoApply: {{ block.settings.auto_apply | json }}
+  };
+</script>
+<script src="{{ 'decay-embed.js' | asset_url }}" defer></script>
+
+{% schema %}
+{
+  "name": "Decay",
+  "target": "body",
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "Write {DECAY_CODE} in the success message of a linked signup form. Decay replaces it with the customer's code."
+    },
+    {
+      "type": "text",
+      "id": "loading_text",
+      "label": "While the code is being created",
+      "default": "…"
+    },
+    {
+      "type": "text",
+      "id": "emailed_text",
+      "label": "When codes are sent by email only",
+      "default": "check your inbox"
+    },
+    {
+      "type": "text",
+      "id": "error_text",
+      "label": "If the code can't be shown",
+      "default": "your code is on its way by email"
+    },
+    {
+      "type": "checkbox",
+      "id": "auto_apply",
+      "label": "Apply the code to the cart automatically",
+      "default": true
+    }
+  ]
+}
+{% endschema %}

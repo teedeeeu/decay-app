@@ -56,7 +56,3 @@ export async function listDecayDiscounts(admin: AdminGraphql, shop: string): Pro
   }
   return out;
 }
-
-export function numericId(gid: string) {
-  return gid.split("/").pop();
-}

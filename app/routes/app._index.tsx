@@ -2,7 +2,8 @@ import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useLoaderData } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
-import { listDecayDiscounts, numericId } from "../lib/admin.server";
+import { listDecayDiscounts } from "../lib/admin.server";
+import { numericId } from "../lib/format";
 import { getShopSettings, listMappings } from "../lib/shops.server";
 import { billingRequired, getPlan, planSelectionUrl } from "../lib/billing.server";
 
