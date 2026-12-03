@@ -35,9 +35,12 @@ only goes into Render.)
 
 ## 4. Let GitHub deploy to Shopify automatically (5 min)
 
-1. Dev Dashboard → your app → **Settings** → **App Automation Token** → **Create token**. Copy it.
+1. Dev Dashboard → your app → **Settings** → **App CLI automation token** → **Manage** →
+   **Add service account**. Name it `github`, pick 180 days, choose **App development**
+   and the Decay app. Copy the token right away (it's shown only once). It expires, so
+   repeat this step and update the GitHub secret when it does.
 2. GitHub → `decay-app` → **Settings → Secrets and variables → Actions**:
-   - **Secrets** tab → *New repository secret*: name `SHOPIFY_APP_AUTOMATION_TOKEN`, value = the token.
+   - **Secrets** tab → *New repository secret*: name `SHOPIFY_SERVICE_ACCOUNT_TOKEN`, value = the token.
    - **Variables** tab → *New repository variable*: name `SHOPIFY_DEPLOY_ENABLED`, value `true`.
 3. GitHub → **Actions** → *Deploy to Shopify* → **Run workflow**.
    When it's green, Shopify has the discount function, the settings block and the theme embed.
