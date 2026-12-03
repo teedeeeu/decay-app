@@ -1,35 +1,46 @@
-// Billing uses Shopify "managed pricing": plans are defined in the Partner
-// Dashboard and Shopify hosts the plan-selection page. The app only checks
-// whether the shop has an active subscription.
+// Billing uses Shopify App Pricing: plans (Free, Monthly, Yearly) are defined
+// in the Partner Dashboard and Shopify hosts the plan-selection page. The app
+// only reads the shop's active subscription.
 //
-// BILLING_REQUIRED=true turns on enforcement: without a plan, relative-mode
-// codes are not issued (fixed-mode discounts run inside Shopify and keep
-// working; App Store rules don't allow switching off a merchant's live
-// discounts as a billing lever without notice).
+// What a plan unlocks:
+//   - Fixed schedules run entirely inside Shopify: free and unlimited, always.
+//   - Per-customer codes: FREE_CODES_PER_MONTH new codes per calendar month
+//     (UTC) without a paid plan; unlimited with any paid plan.
+// Codes already issued keep working whatever the plan, and a customer who
+// asks again gets their existing code even when the free limit is reached.
 import type { AdminGraphql } from "./codes.server";
 
-const cache = new Map<string, { active: boolean; name: string | null; at: number }>();
+export type Plan = { paid: boolean; name: string | null; at: number };
+
+const cache = new Map<string, Plan>();
 const TTL_MS = 10 * 60 * 1000;
 
-export async function getPlan(admin: AdminGraphql, shop: string, now = Date.now()) {
+export function freeCodesPerMonth(): number {
+  const n = Number(process.env.FREE_CODES_PER_MONTH ?? 50);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 50;
+}
+
+/** A plan is paid when an active subscription exists that isn't the free plan. */
+export async function getPlan(admin: AdminGraphql, shop: string, now = Date.now()): Promise<Plan> {
   const hit = cache.get(shop);
   if (hit && now - hit.at < TTL_MS) return hit;
   const res = await admin(`#graphql
     query Plan { currentAppInstallation { activeSubscriptions { name status } } }`);
   const body: any = await res.json();
   const subs: any[] = body.data?.currentAppInstallation?.activeSubscriptions ?? [];
-  const active = subs.find((s) => s.status === "ACTIVE");
-  const entry = { active: Boolean(active), name: active?.name ?? null, at: now };
+  const paid = subs.find((s) => s.status === "ACTIVE" && !/free/i.test(s.name || ""));
+  const entry: Plan = { paid: Boolean(paid), name: paid?.name ?? null, at: now };
   cache.set(shop, entry);
   return entry;
 }
 
-export function clearPlanCache(shop: string) {
-  cache.delete(shop);
+export function clearPlanCache(shop?: string) {
+  if (shop) cache.delete(shop);
+  else cache.clear();
 }
 
-export function billingRequired() {
-  return process.env.BILLING_REQUIRED === "true";
+export function startOfMonthUTC(now: Date): Date {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 }
 
 /** URL of Shopify's hosted plan-selection page for this app. */

@@ -37,5 +37,11 @@ services:
         sync: false          # "Client secret" from the Shopify Dev Dashboard
       - key: APP_HANDLE
         value: decay
-      - key: BILLING_REQUIRED
-        value: "false"       # set to "true" once pricing plans exist
+      - key: FREE_CODES_PER_MONTH
+        value: "50"          # new per-customer codes a month without a paid plan
+      - key: PUBLISHER_NAME
+        sync: false          # shown on /privacy and /support
+      - key: PUBLISHER_ADDRESS
+        sync: false
+      - key: SUPPORT_EMAIL
+        sync: false

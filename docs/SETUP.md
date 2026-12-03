@@ -64,9 +64,11 @@ server and GitHub updates Shopify.
 
 ## 6. Before submitting to the App Store
 
-- Pricing: decide on plans, then create them in the Partner Dashboard (managed
-  pricing). Set `BILLING_REQUIRED` to `true` in Render.
-- Listing: app name, icon, screenshots, description, a privacy policy URL and a
-  support email.
-- Distribution: Partner Dashboard → Apps → Decay → **Distribution** → Public.
-- Run the App Store checks shown in the Partner Dashboard before you submit.
+1. Render → decay-app → Environment: fill in `PUBLISHER_NAME`,
+   `PUBLISHER_ADDRESS` and `SUPPORT_EMAIL` (shown on /privacy and /support).
+2. Partner Dashboard → Decay → Pricing: create the plans from
+   [LISTING.md](LISTING.md). Keep "Free" in the free plan's name.
+3. Listing: copy the texts from [LISTING.md](LISTING.md), take the screenshots,
+   export the icon from the logo canvas.
+4. Distribution: Partner Dashboard → Apps → Decay → **Distribution** → Public,
+   run the App Store checks, then submit.

@@ -8,11 +8,13 @@
 //   2. one code per email per discount (repeat requests return the same code);
 //   3. per-email and per-shop burst limits;
 //   4. a per-shop daily cap the merchant sets.
+// Billing: without a paid plan, a shop gets FREE_CODES_PER_MONTH new codes a
+// month (billing.server.ts); repeat requests always get the existing code.
 import { signToken, verifyToken } from "./crypto.server";
 import { issueCode, IssueError, type AdminGraphql } from "./codes.server";
 import { codesIssuedSince, findMapping, getShopSettings, listMappings } from "./shops.server";
 import { hit } from "./ratelimit.server";
-import { billingRequired, getPlan } from "./billing.server";
+import { freeCodesPerMonth, getPlan, startOfMonthUTC } from "./billing.server";
 
 export const MIN_TOKEN_AGE_MS = 2_000;
 export const MAX_TOKEN_AGE_MS = 6 * 60 * 60 * 1000;
@@ -71,8 +73,6 @@ export async function handleIssue(params: {
     return fail(429, "rate_limited");
   }
 
-  if (billingRequired() && !(await getPlan(admin, shop)).active) return fail(402, "no_plan");
-
   const settings = await getShopSettings(shop);
   const startOfDay = new Date(nowDate);
   startOfDay.setUTCHours(0, 0, 0, 0);
@@ -80,7 +80,20 @@ export async function handleIssue(params: {
   if (!(await hit(`shop:${shop}`, NEW_CODES_PER_SHOP_PER_MINUTE, 60, nowDate))) return fail(429, "rate_limited");
 
   try {
-    const result = await issueCode({ admin, shop, discountId, email, now: nowDate, fetchImpl: params.fetchImpl });
+    const result = await issueCode({
+      admin,
+      shop,
+      discountId,
+      email,
+      now: nowDate,
+      fetchImpl: params.fetchImpl,
+      beforeCreate: async () => {
+        if ((await getPlan(admin, shop, now)).paid) return;
+        if ((await codesIssuedSince(shop, startOfMonthUTC(nowDate))) >= freeCodesPerMonth()) {
+          throw new IssueError("freeLimit", "Free plan limit reached for this month");
+        }
+      },
+    });
     return {
       status: 200,
       body: settings.revealOnScreen ? { ok: true, code: result.code } : { ok: true, emailed: true },
@@ -88,7 +101,7 @@ export async function handleIssue(params: {
   } catch (err) {
     if (err instanceof IssueError) {
       console.warn(`[decay] issue refused for ${shop}: ${err.code} ${err.message}`);
-      return fail(err.code === "createFailed" ? 502 : 409, err.code);
+      return fail(err.code === "createFailed" ? 502 : err.code === "freeLimit" ? 402 : 409, err.code);
     }
     console.error(`[decay] issue failed for ${shop}`, err);
     return fail(500, "server_error");

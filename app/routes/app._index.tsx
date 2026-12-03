@@ -4,25 +4,26 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import { listDecayDiscounts } from "../lib/admin.server";
 import { numericId } from "../lib/format";
-import { getShopSettings, listMappings } from "../lib/shops.server";
-import { billingRequired, getPlan, planSelectionUrl } from "../lib/billing.server";
+import { codesIssuedSince, getShopSettings, listMappings } from "../lib/shops.server";
+import { freeCodesPerMonth, getPlan, planSelectionUrl, startOfMonthUTC } from "../lib/billing.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin, session } = await authenticate.admin(request);
   const gql = (query: string, opts?: any) => admin.graphql(query, opts);
   const shop = session.shop;
-  const [settings, discounts, mappings, plan] = await Promise.all([
+  const [settings, discounts, mappings, plan, usedThisMonth] = await Promise.all([
     getShopSettings(shop),
     listDecayDiscounts(gql, shop),
     listMappings(shop),
     getPlan(gql, shop),
+    codesIssuedSince(shop, startOfMonthUTC(new Date())),
   ]);
   return {
     shop,
     settings,
     discounts,
     mappings,
-    plan: { active: plan.active, name: plan.name, required: billingRequired(), url: planSelectionUrl(shop) },
+    plan: { paid: plan.paid, name: plan.name, url: planSelectionUrl(shop), used: usedThisMonth, limit: freeCodesPerMonth() },
     embedUrl: `https://${shop}/admin/themes/current/editor?context=apps&activateAppId=${process.env.SHOPIFY_API_KEY}/decay-embed`,
   };
 };
@@ -50,9 +51,15 @@ export default function Index() {
         Create Decay discount
       </s-button>
 
-      {plan.required && !plan.active ? (
-        <s-banner tone="warning" heading="Choose a plan">
-          Per-customer codes are only issued with an active plan.{" "}
+      {!plan.paid && plan.used >= plan.limit ? (
+        <s-banner tone="critical" heading="Free limit reached">
+          {plan.limit} new per-customer codes have been issued this month, so new signups don't get a code until next
+          month. Codes already issued keep working.{" "}
+          <s-link href={plan.url} target="_top">Upgrade for unlimited codes</s-link>
+        </s-banner>
+      ) : !plan.paid && plan.used >= plan.limit * 0.8 ? (
+        <s-banner tone="warning" heading="Almost at the free limit">
+          {plan.used} of {plan.limit} free per-customer codes used this month.{" "}
           <s-link href={plan.url} target="_top">See plans</s-link>
         </s-banner>
       ) : null}
@@ -116,8 +123,15 @@ export default function Index() {
       </s-section>
 
       <s-section slot="aside" heading="Plan">
-        <s-paragraph>{plan.active ? `Current plan: ${plan.name}` : "No plan selected."}</s-paragraph>
-        <s-link href={plan.url} target="_top">{plan.active ? "Change plan" : "See plans"}</s-link>
+        <s-stack gap="small-200">
+          <s-paragraph>{plan.paid ? `${plan.name} plan: unlimited codes.` : "Free plan."}</s-paragraph>
+          <s-paragraph>
+            {plan.paid
+              ? `${plan.used} per-customer codes issued this month.`
+              : `${plan.used} of ${plan.limit} free per-customer codes used this month. Fixed schedules are always unlimited.`}
+          </s-paragraph>
+          <s-link href={plan.url} target="_top">{plan.paid ? "Change plan" : "Upgrade"}</s-link>
+        </s-stack>
       </s-section>
     </s-page>
   );

@@ -22,7 +22,7 @@ export function hashEmail(email: string): string {
 
 export class IssueError extends Error {
   constructor(
-    public code: "notDecay" | "notRelative" | "inactive" | "invalidConfig" | "createFailed",
+    public code: "notDecay" | "notRelative" | "inactive" | "invalidConfig" | "createFailed" | "freeLimit",
     message: string,
   ) {
     super(message);
@@ -132,8 +132,10 @@ export async function issueCode(params: {
   email: string;
   now?: Date;
   fetchImpl?: typeof fetch;
+  /** Runs only when a NEW code is about to be created; throw an IssueError to refuse. */
+  beforeCreate?: () => Promise<void>;
 }): Promise<IssueResult> {
-  const { admin, shop, discountId, now = new Date(), fetchImpl } = params;
+  const { admin, shop, discountId, now = new Date(), fetchImpl, beforeCreate } = params;
   const email = params.email.trim().toLowerCase();
   const emailHash = hashEmail(email);
   const { discount, timezone, currency } = await loadDecayDiscount(admin, discountId);
@@ -144,6 +146,7 @@ export async function issueCode(params: {
   );
   if (existing.rows[0]) return { code: existing.rows[0].code, created: false, discount };
 
+  if (beforeCreate) await beforeCreate();
   await ensureShop(shop);
   const code = await createCode(admin, discountId, discount.config.codePrefix || "", storeLocalHourIndex(timezone, now));
 

@@ -1,13 +1,16 @@
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
+import { useLoaderData } from "react-router";
 import { authenticate } from "../shopify.server";
+import { publisher } from "../lib/publisher.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   await authenticate.admin(request);
-  return null;
+  return { supportEmail: publisher().email };
 };
 
 export default function Help() {
+  const { supportEmail } = useLoaderData<typeof loader>();
   return (
     <s-page heading="How Decay works">
       <s-section heading="Two kinds of decaying discount">
@@ -46,7 +49,15 @@ export default function Help() {
             Changing your store's time zone shifts the countdown of codes that were already issued.
           </s-list-item>
           <s-list-item>A store can have up to 25 active discounts that use apps like Decay.</s-list-item>
+          <s-list-item>
+            The free plan includes 50 new per-customer codes a month. Fixed schedules are always unlimited.
+          </s-list-item>
         </s-unordered-list>
+      </s-section>
+      <s-section heading="Need help?">
+        <s-paragraph>
+          See the <s-link href="/support" target="_blank">support page</s-link> or email {supportEmail}.
+        </s-paragraph>
       </s-section>
     </s-page>
   );

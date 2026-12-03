@@ -5,6 +5,7 @@ import { addMapping, deleteShopData, saveKlaviyoKey, saveShopOptions, deleteCust
 import { hashEmail } from "../app/lib/codes.server";
 import { encrypt, decrypt, signToken } from "../app/lib/crypto.server";
 import { storeLocalHourIndex } from "../app/lib/time.server";
+import { clearPlanCache } from "../app/lib/billing.server";
 import { parseCode, localHourIndex } from "../extensions/decay-discount/src/decay.js";
 
 const SHOP = "test-shop.myshopify.com";
@@ -25,7 +26,7 @@ const relConfig = {
 };
 
 // A fake Admin API that behaves like Shopify for the calls we make.
-function fakeAdmin(opts: { config?: any; typename?: string; status?: string; failFirstAdds?: number } = {}) {
+function fakeAdmin(opts: { config?: any; typename?: string; status?: string; failFirstAdds?: number; plan?: string } = {}) {
   const created: string[] = [];
   let failures = opts.failFirstAdds ?? 0;
   const bulk = new Map<string, number>();
@@ -54,7 +55,7 @@ function fakeAdmin(opts: { config?: any; typename?: string; status?: string; fai
       const imported = bulk.get(v.id) ?? 0;
       data = { discountRedeemCodeBulkCreation: { done: true, importedCount: imported, failedCount: 1 - imported } };
     } else if (query.includes("currentAppInstallation")) {
-      data = { currentAppInstallation: { activeSubscriptions: [] } };
+      data = { currentAppInstallation: { activeSubscriptions: opts.plan ? [{ name: opts.plan, status: "ACTIVE" }] : [] } };
     } else throw new Error("unexpected query " + query.slice(0, 80));
     return new Response(JSON.stringify({ data }));
   };
@@ -74,6 +75,8 @@ beforeAll(async () => {
 beforeEach(async () => {
   await deleteShopData(SHOP);
   await q("DELETE FROM decay_rate");
+  clearPlanCache();
+  delete process.env.FREE_CODES_PER_MONTH;
   await addMapping(SHOP, "klaviyo", "F1", DISCOUNT);
 });
 afterAll(async () => {
@@ -200,6 +203,38 @@ describe("issue endpoint", () => {
   it("refuses when the app isn't installed", async () => {
     const r = await handleIssue({ shop: SHOP, admin: undefined, body: {}, now: NOW });
     expect(r.status).toBe(401);
+  });
+});
+
+describe("free plan allowance", () => {
+  const tok = (i: number) => signToken({ s: SHOP, t: NOW - 10_000 - i });
+
+  it("issues up to the free limit, then refuses new codes but still returns existing ones", async () => {
+    process.env.FREE_CODES_PER_MONTH = "3";
+    for (let i = 0; i < 3; i++) expect((await issue({ email: `f${i}@example.com`, token: tok(i) })).status).toBe(200);
+    const over = await issue({ email: "f3@example.com", token: tok(3) });
+    expect(over.status).toBe(402);
+    expect(over.body.error).toBe("freeLimit");
+    const again = await issue({ email: "f0@example.com", token: tok(4) });
+    expect(again.status).toBe(200); // existing customer still gets their code
+  });
+
+  it("a free-named subscription counts as free; a paid plan is unlimited", async () => {
+    process.env.FREE_CODES_PER_MONTH = "1";
+    expect((await issue({ email: "p0@example.com", token: tok(0) }, fakeAdmin({ plan: "Free" }).admin)).status).toBe(200);
+    expect((await issue({ email: "p1@example.com", token: tok(1) }, fakeAdmin({ plan: "Free" }).admin)).status).toBe(402);
+    clearPlanCache();
+    expect((await issue({ email: "p1@example.com", token: tok(2) }, fakeAdmin({ plan: "Monthly" }).admin)).status).toBe(200);
+  });
+
+  it("counts per calendar month", async () => {
+    process.env.FREE_CODES_PER_MONTH = "1";
+    await q(
+      "INSERT INTO decay_shop (shop) VALUES ($1) ON CONFLICT DO NOTHING",
+      [SHOP],
+    );
+    await q("INSERT INTO decay_issued_code (shop, discount_id, email_hash, code, created_at) VALUES ($1, $2, 'old', 'OLD', '2026-11-30T23:00:00Z')", [SHOP, DISCOUNT]);
+    expect((await issue({ email: "m@example.com", token: tok(0) })).status).toBe(200);
   });
 });
 

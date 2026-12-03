@@ -7,7 +7,7 @@ A public Shopify app: one discount code whose value drops over time.
 | Fixed schedule | One shared code (`EARLYBIRD`) | At set dates | Fri 30% → Sat 20% → Sun 10% |
 | Per-customer countdown | Unique code per signup (`FK-0J3G2X7QPM`) | When that code was issued | 0 h 50% → 48 h 30% → 96 h 10% → expires at 144 h |
 
-**Setting it up:** see [docs/SETUP.md](docs/SETUP.md).
+**Setting it up:** see [docs/SETUP.md](docs/SETUP.md). Listing texts and pricing: [docs/LISTING.md](docs/LISTING.md).
 
 ## How it works
 
@@ -54,8 +54,9 @@ keep working if it's down.
   cap per shop, and an optional email-only mode.
 - **Privacy:** only a SHA-256 hash of the email is stored; privacy webhooks
   delete rows.
-- **Billing:** Shopify managed pricing; `BILLING_REQUIRED=true` gates new
-  per-customer codes only.
+- **Billing:** Shopify App Pricing. Free plan = unlimited fixed schedules +
+  `FREE_CODES_PER_MONTH` (50) new per-customer codes a month; any paid plan =
+  unlimited. Existing codes always keep working.
 
 ## Development
 
