@@ -45,3 +45,7 @@ services:
         sync: false
       - key: SUPPORT_EMAIL
         sync: false
+      - key: PUBLISHER_VAT
+        sync: false          # enterprise/VAT number, shown in the site footer
+      - key: APP_STORE_URL
+        sync: false          # e.g. https://apps.shopify.com/decay, once the listing is live

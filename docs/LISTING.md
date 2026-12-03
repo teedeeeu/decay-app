@@ -10,9 +10,11 @@ Partner Dashboard → Apps → Decay → Distribution → App Store listing.
 | App icon | Export "App icon (1200 × 1200)" from the Decay logo canvas as PNG |
 | Privacy policy URL | https://decay-app.onrender.com/privacy |
 | Support URL | https://decay-app.onrender.com/support |
+| Terms of service | https://decay-app.onrender.com/terms |
+| Marketing website | https://decay-app.onrender.com |
 | Category | Marketing and conversion → Discounts |
 
-Fill in `PUBLISHER_NAME`, `PUBLISHER_ADDRESS` and `SUPPORT_EMAIL` on Render
+Fill in `PUBLISHER_NAME`, `PUBLISHER_ADDRESS`, `PUBLISHER_VAT` and `SUPPORT_EMAIL` on Render
 first: the privacy and support pages show them.
 
 ## Tagline (max 62 characters)

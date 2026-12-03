@@ -10,10 +10,11 @@ export default function Privacy() {
   const p = useLoaderData<typeof loader>();
   return (
     <main style={page}>
+      <p><a href="/">← Decay</a></p>
       <h1>Decay – privacy policy</h1>
       <p>Last updated: {p.updated}</p>
       <p>
-        Decay is a Shopify app published by {p.name} ({p.address}). It lets merchants create discount codes whose
+        Decay is a Shopify app published by {p.name} ({p.address}{p.vat ? `, enterprise / VAT no. ${p.vat}` : ""}). It lets merchants create discount codes whose
         value drops over time. This policy explains what Decay stores, why, and for how long.
       </p>
 
@@ -48,6 +49,13 @@ export default function Privacy() {
       <p>
         The app runs on Render (servers and database in Frankfurt, Germany). Shopify and, if connected, Klaviyo
         process data under their own terms.
+      </p>
+
+      <h2>This website</h2>
+      <p>
+        This website sets no tracking or advertising cookies and uses no analytics. Our hosting provider keeps
+        standard server logs (such as IP addresses) for a short time for security. Fonts are served from our own
+        server and from Shopify's content delivery network.
       </p>
 
       <h2>How long we keep it</h2>

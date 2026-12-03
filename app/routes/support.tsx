@@ -10,6 +10,7 @@ export default function Support() {
   const p = useLoaderData<typeof loader>();
   return (
     <main style={page}>
+      <p><a href="/">← Decay</a></p>
       <h1>Decay – support</h1>
       <p>
         Email <a href={`mailto:${p.email}`}>{p.email}</a> with your store's myshopify.com address and what you were
