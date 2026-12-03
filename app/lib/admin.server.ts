@@ -24,13 +24,19 @@ const LIST = `#graphql
   }`;
 
 /** Decay discounts are the only code discounts carrying our `$app:decay-config` metafield. */
+export let lastListError: string | null = null;
+
 export async function listDecayDiscounts(admin: AdminGraphql, shop: string): Promise<DecayDiscountSummary[]> {
   const out: DecayDiscountSummary[] = [];
+  lastListError = null;
   let after: string | null = null;
   for (let page = 0; page < 5; page++) {
     const res = await admin(LIST, { variables: { after } });
     const body: any = await res.json();
-    if (body.errors?.length) console.error(`[decay] listDecayDiscounts for ${shop}: ${JSON.stringify(body.errors).slice(0, 500)}`);
+    if (body.errors?.length) {
+      lastListError = body.errors.map((e: any) => e.message).join("; ").slice(0, 300);
+      console.error(`[decay] listDecayDiscounts for ${shop}: ${lastListError}`);
+    }
     const conn = body.data?.codeDiscountNodes;
     for (const n of conn?.nodes ?? []) {
       if (n.codeDiscount?.__typename !== "DiscountCodeApp" || !n.metafield) continue;

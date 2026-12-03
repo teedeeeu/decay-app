@@ -3,6 +3,7 @@ import { useLoaderData } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import { listDecayDiscounts } from "../lib/admin.server";
+import * as adminLib from "../lib/admin.server";
 import { numericId } from "../lib/format";
 import { codesIssuedSince, getShopSettings, listMappings } from "../lib/shops.server";
 import { freeCodesPerMonth, getPlan, planSelectionUrl, startOfMonthUTC } from "../lib/billing.server";
@@ -23,6 +24,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     settings,
     discounts,
     mappings,
+    listError: adminLib.lastListError,
     plan: { paid: plan.paid, name: plan.name, url: planSelectionUrl(shop), used: usedThisMonth, limit: freeCodesPerMonth() },
     embedUrl: `https://${shop}/admin/themes/current/editor?context=apps&activateAppId=${process.env.SHOPIFY_API_KEY}/decay-embed`,
   };
@@ -41,7 +43,7 @@ function Step({ done, title, children }: { done: boolean; title: string; childre
 }
 
 export default function Index() {
-  const { settings, discounts, mappings, plan, embedUrl } = useLoaderData<typeof loader>();
+  const { settings, discounts, mappings, plan, embedUrl, listError } = useLoaderData<typeof loader>();
   const hasDiscount = discounts.length > 0;
   const usesRelative = discounts.some((d) => d.mode === "relative");
 
@@ -92,7 +94,9 @@ export default function Index() {
       </s-section>
 
       <s-section heading="Your Decay discounts">
-        {discounts.length === 0 ? (
+        {listError ? (
+          <s-banner tone="critical" heading="Couldn't load your Decay discounts">{listError}</s-banner>
+        ) : discounts.length === 0 ? (
           <s-paragraph>No Decay discounts yet.</s-paragraph>
         ) : (
           <s-table>
