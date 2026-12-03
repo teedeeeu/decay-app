@@ -30,13 +30,13 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
 function Step({ done, title, children }: { done: boolean; title: string; children: React.ReactNode }) {
   return (
-    <s-stack direction="inline" gap="base" alignItems="start">
+    <s-grid gridTemplateColumns="auto 1fr" gap="base" alignItems="start">
       <s-icon type={done ? "check-circle-filled" : "circle"} tone={done ? "success" : "neutral"} />
       <s-stack gap="small-200">
         <s-text type="strong">{title}</s-text>
         {children}
       </s-stack>
-    </s-stack>
+    </s-grid>
   );
 }
 
