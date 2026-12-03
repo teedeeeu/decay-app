@@ -13,6 +13,21 @@ scopes = "write_discounts,read_products,write_app_proxy"
 [auth]
 redirect_urls = ["https://decay-app.onrender.com/auth/callback"]
 
+# Metafields the Decay settings block writes on each Decay discount. Shopify
+# requires discount metafield definitions to be declared here; they live in the
+# app-reserved namespace ($app) and are created when the app is installed.
+[discount.metafields.app.decay-config]
+type = "json"
+name = "Decay settings"
+description = "Steps, mode and eligibility of a Decay discount"
+access.admin = "merchant_read_write"
+
+[discount.metafields.app.decay-input]
+type = "json"
+name = "Decay function input"
+description = "Step start times passed to the Decay function"
+access.admin = "merchant_read_write"
+
 [app_proxy]
 # Storefront requests to https://<shop>/apps/decay/* are signed by Shopify and
 # forwarded to /proxy/* on the app server.
