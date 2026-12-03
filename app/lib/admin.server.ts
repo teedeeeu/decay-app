@@ -31,8 +31,9 @@ export async function listDecayDiscounts(admin: AdminGraphql, shop: string): Pro
 export async function listDecayDiscountsWithError(
   admin: AdminGraphql,
   shop: string,
-): Promise<{ items: DecayDiscountSummary[]; error: string | null }> {
+): Promise<{ items: DecayDiscountSummary[]; error: string | null; scanned: string }> {
   const out: DecayDiscountSummary[] = [];
+  const seen: string[] = [];
   let lastListError: string | null = null;
   let after: string | null = null;
   for (let page = 0; page < 5; page++) {
@@ -44,6 +45,7 @@ export async function listDecayDiscountsWithError(
     }
     const conn = body.data?.codeDiscountNodes;
     for (const n of conn?.nodes ?? []) {
+      seen.push(`${n.codeDiscount?.__typename}:${n.metafield ? "mf" : "none"}`);
       if (n.codeDiscount?.__typename !== "DiscountCodeApp" || !n.metafield) continue;
       const cfg = n.metafield.jsonValue ?? {};
       out.push({
@@ -66,5 +68,5 @@ export async function listDecayDiscountsWithError(
     const counts = new Map(rows.map((r) => [r.discount_id, Number(r.n)]));
     for (const d of out) d.codesIssued = counts.get(d.id) ?? 0;
   }
-  return { items: out, error: lastListError };
+  return { items: out, error: lastListError, scanned: `${seen.length} code discounts (${seen.join(", ")})` };
 }
