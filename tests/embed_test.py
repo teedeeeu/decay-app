@@ -63,6 +63,7 @@ print("EMBED OK")
 
 # ---- Theme newsletter form: signup reloads the page, code shows in a card ----
 NEWS = """<!doctype html><html><body>
+<style>div:empty{display:none}</style>
 <form method="post" action="/contact#footer" id="nl">
   <input type="hidden" name="contact[tags]" value="newsletter">
   <input type="email" name="contact[email]" id="nle">
@@ -91,7 +92,7 @@ with sync_playwright() as p:
     pg.click("button[type=submit]")          # theme posts and reloads
     pg.goto("http://shop.test/?customer_posted=true#footer")
     pg.wait_for_timeout(500)
-    card = pg.evaluate("(() => { const h = document.getElementById('decay-card'); return h ? h.shadowRoot.textContent : null })()")
+    card = pg.evaluate("(() => { const h = document.getElementById('decay-card'); return h && h.getBoundingClientRect().height > 50 ? h.shadowRoot.textContent : null })()")
     body = pg.evaluate("window.__lastBody")
     b.close()
 print("card:", card, "body:", body)

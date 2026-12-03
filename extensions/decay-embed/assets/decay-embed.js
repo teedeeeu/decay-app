@@ -101,9 +101,12 @@
     if (!document.body) return;
     var old = document.getElementById("decay-card");
     if (old) old.remove();
-    var host = document.createElement("div");
+    // A custom element, not a div: many themes hide empty divs (div:empty
+    // {display:none}), and the card's content lives in a shadow root.
+    var host = document.createElement("decay-card");
     host.id = "decay-card";
-    host.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:2147483000;max-width:calc(100vw - 32px)";
+    host.style.cssText =
+      "display:block !important;position:fixed;right:16px;bottom:16px;z-index:2147483000;max-width:calc(100vw - 32px)";
     var root = host.attachShadow ? host.attachShadow({ mode: "open" }) : host;
     var style = document.createElement("style");
     style.textContent =
