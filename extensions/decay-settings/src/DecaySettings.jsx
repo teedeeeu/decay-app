@@ -246,14 +246,30 @@ function App() {
 
       <s-section>
         <s-stack gap="base">
-          <s-select label="How the value drops" value={form.mode} onChange={(e) => changeMode(e.currentTarget.value)}>
-            <s-option value="fixed">Fixed schedule – one shared code, changes at set dates</s-option>
-            <s-option value="relative">Per-customer countdown – unique codes, counted from signup</s-option>
-          </s-select>
-          <s-select label="Discount type" value={form.valueType} onChange={(e) => set({ valueType: e.currentTarget.value })}>
-            <s-option value="percentage">Percentage off</s-option>
-            <s-option value="amount">Fixed amount off{currency ? ` (${currency})` : ""}</s-option>
-          </s-select>
+          <s-choice-list
+            label="How the value drops"
+            values={[form.mode]}
+            onChange={(e) => changeMode(e.currentTarget.values?.[0] || form.mode)}
+          >
+            <s-choice value="relative" selected={form.mode === "relative"}>
+              Per-customer countdown
+              <s-text slot="details">Every signup gets a unique code. Its value drops from the moment it's issued.</s-text>
+            </s-choice>
+            <s-choice value="fixed" selected={form.mode === "fixed"}>
+              Fixed schedule
+              <s-text slot="details">One shared code whose value changes at dates and times you pick.</s-text>
+            </s-choice>
+          </s-choice-list>
+          <s-choice-list
+            label="Discount type"
+            values={[form.valueType]}
+            onChange={(e) => set({ valueType: e.currentTarget.values?.[0] || form.valueType })}
+          >
+            <s-choice value="percentage" selected={form.valueType === "percentage"}>Percentage off</s-choice>
+            <s-choice value="amount" selected={form.valueType === "amount"}>
+              Fixed amount off{currency ? ` (${currency})` : ""}
+            </s-choice>
+          </s-choice-list>
         </s-stack>
       </s-section>
 
