@@ -61,6 +61,7 @@ const MIGRATIONS = [
      count      INTEGER NOT NULL,
      expires_at TIMESTAMPTZ NOT NULL
    )`,
+  `ALTER TABLE decay_shop ADD COLUMN IF NOT EXISTS embed_seen_at TIMESTAMPTZ`,
 ];
 
 export function migrate(): Promise<void> {

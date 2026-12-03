@@ -12,7 +12,7 @@
 // month (billing.server.ts); repeat requests always get the existing code.
 import { signToken, verifyToken } from "./crypto.server";
 import { firstStepLabel, issueCode, IssueError, type AdminGraphql } from "./codes.server";
-import { codesIssuedSince, findMapping, getShopSettings, listMappings } from "./shops.server";
+import { codesIssuedSince, findMapping, getShopSettings, listMappings, markEmbedSeen } from "./shops.server";
 import { hit } from "./ratelimit.server";
 import { freeCodesPerMonth, getPlan, startOfMonthUTC } from "./billing.server";
 
@@ -29,6 +29,7 @@ export type HandlerResult = { status: number; body: Json };
 
 export async function handleConfig(shop: string, now = Date.now()): Promise<HandlerResult> {
   const [settings, mappings] = await Promise.all([getShopSettings(shop), listMappings(shop)]);
+  await markEmbedSeen(shop).catch(() => {});
   return {
     status: 200,
     body: {

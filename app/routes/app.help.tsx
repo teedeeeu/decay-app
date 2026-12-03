@@ -5,12 +5,16 @@ import { authenticate } from "../shopify.server";
 import { publisher } from "../lib/publisher.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  await authenticate.admin(request);
-  return { supportEmail: publisher().email };
+  const { session } = await authenticate.admin(request);
+  return {
+    supportEmail: publisher().email,
+    embedUrl: `https://${session.shop}/admin/themes/current/editor?context=apps&activateAppId=${process.env.SHOPIFY_API_KEY}/decay-embed`,
+    themesUrl: `https://${session.shop}/admin/themes`,
+  };
 };
 
 export default function Help() {
-  const { supportEmail } = useLoaderData<typeof loader>();
+  const { supportEmail, embedUrl, themesUrl } = useLoaderData<typeof loader>();
   return (
     <s-page heading="How Decay works">
       <s-section heading="Two kinds of decaying discount">
@@ -21,6 +25,84 @@ export default function Help() {
         <s-paragraph>
           <s-text type="strong">Per-customer countdown.</s-text> Every signup gets their own code. Its value drops from
           the moment it was issued: 50% for 2 days, then 30%, then 10%, then it expires.
+        </s-paragraph>
+      </s-section>
+      <s-section heading="Set up the Decay app embed">
+        <div id="embed" />
+        <s-paragraph>
+          The Decay app embed puts the customer's code on screen after they sign up, and can add it to their cart. It is
+          one set of steps for every theme: app embeds work in all Shopify themes, Online Store 2.0 and older
+          ("vintage") ones alike. You don't add it to a page or section.
+        </s-paragraph>
+        <s-stack direction="inline" gap="base">
+          <s-button variant="primary" href={embedUrl} target="_blank">Open theme editor with Decay switched on</s-button>
+          <s-button href="/screencast.mp4" target="_blank">Watch the 4-minute video</s-button>
+        </s-stack>
+
+        <s-heading>Turn it on</s-heading>
+        <s-ordered-list>
+          <s-list-item>
+            Click <s-text type="strong">Open theme editor with Decay switched on</s-text> above. Your live theme opens
+            with the Decay switch already on. (Want it on another theme? Go to{" "}
+            <s-link href={themesUrl} target="_blank">Online Store → Themes</s-link>, click{" "}
+            <s-text type="strong">Customize</s-text> on that theme, then the <s-text type="strong">App embeds</s-text>{" "}
+            icon in the left bar.)
+          </s-list-item>
+          <s-list-item>
+            Check that <s-text type="strong">Decay</s-text> is switched on in the App embeds panel, as in the picture
+            below.
+          </s-list-item>
+          <s-list-item>
+            Click <s-text type="strong">Save</s-text> in the top right. Nothing is live until you save.
+          </s-list-item>
+          <s-list-item>
+            In the signup form's success message (for example your theme's newsletter section), write{" "}
+            <s-text type="strong">{"{DECAY_CODE}"}</s-text> where the code should appear. Decay replaces it with the
+            customer's code. Then link that form under <s-link href="/app/forms">Signup forms</s-link>.
+          </s-list-item>
+        </s-ordered-list>
+        <s-image
+          src="/help-embed-toggle.png"
+          alt="Theme editor, App embeds panel: the Decay embed with its switch turned on."
+          inlineSize="auto"
+          aspectRatio="700/270"
+          objectFit="contain"
+          borderRadius="base"
+        />
+
+        <s-heading>Where it appears</s-heading>
+        <s-paragraph>
+          The embed loads on every page template (home, product, collection, cart, pages and so on), so a signup form
+          anywhere in your store can show a code. It is invisible until a linked form is submitted: then it fills in{" "}
+          <s-text type="strong">{"{DECAY_CODE}"}</s-text> in that form's success message. It doesn't appear at checkout;
+          the discount itself is applied there by Shopify.
+        </s-paragraph>
+
+        <s-heading>Its settings</s-heading>
+        <s-paragraph>Click the arrow next to Decay in the App embeds panel to open them:</s-paragraph>
+        <s-unordered-list>
+          <s-list-item>
+            <s-text type="strong">While the code is being created:</s-text> shown for a moment while the code is made.
+          </s-list-item>
+          <s-list-item>
+            <s-text type="strong">When codes are sent by email only:</s-text> shown instead of the code if you turned
+            off "Show the code in the signup form's success message" in Decay's Settings.
+          </s-list-item>
+          <s-list-item>
+            <s-text type="strong">If the code can't be shown:</s-text> shown if something goes wrong, for example the
+            free monthly limit is reached.
+          </s-list-item>
+          <s-list-item>
+            <s-text type="strong">Apply the code to the cart automatically:</s-text> on by default. The customer
+            doesn't have to type the code at checkout.
+          </s-list-item>
+        </s-unordered-list>
+
+        <s-heading>Turn it off</s-heading>
+        <s-paragraph>
+          Go to Online Store → Themes → Customize → App embeds, switch <s-text type="strong">Decay</s-text> off and
+          click Save. Codes that were already issued keep working at checkout. Uninstalling Decay removes the embed
+          from all themes automatically.
         </s-paragraph>
       </s-section>
       <s-section heading="Good to know">

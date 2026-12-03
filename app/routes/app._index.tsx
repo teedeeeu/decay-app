@@ -27,6 +27,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     listError: list.error,
     createUrl,
     plan: { paid: plan.paid, name: plan.name, url: planSelectionUrl(shop), used: usedThisMonth, limit: freeCodesPerMonth() },
+    embedSeen: Boolean(settings.embedSeenAt && Date.now() - new Date(settings.embedSeenAt).getTime() < 7 * 86400_000),
     embedUrl: `https://${shop}/admin/themes/current/editor?context=apps&activateAppId=${process.env.SHOPIFY_API_KEY}/decay-embed`,
   };
 };
@@ -44,7 +45,7 @@ function Step({ done, title, children }: { done: boolean; title: string; childre
 }
 
 export default function Index() {
-  const { settings, discounts, mappings, plan, embedUrl, listError, createUrl } = useLoaderData<typeof loader>();
+  const { settings, discounts, mappings, plan, embedUrl, listError, createUrl, embedSeen } = useLoaderData<typeof loader>();
   const hasDiscount = discounts.length > 0;
   const usesRelative = discounts.some((d) => d.mode === "relative");
 
@@ -86,10 +87,17 @@ export default function Index() {
               Tell Decay which form issues codes. <s-link href="/app/forms">Signup forms</s-link>
             </s-paragraph>
           </Step>
-          <Step done={false} title="4. Turn on the Decay app embed in your theme">
+          <Step done={embedSeen} title="4. Turn on the Decay app embed in your theme">
             <s-paragraph>
-              It shows the code in the form's success message.{" "}
-              <s-link href={embedUrl} target="_blank">Open theme editor</s-link>
+              The embed shows the customer's code in your signup form's success message and works on every page of
+              any theme. <s-link href={embedUrl} target="_blank">Open the theme editor with Decay switched on</s-link>,
+              then click <s-text type="strong">Save</s-text> in the top right.
+            </s-paragraph>
+            <s-paragraph>
+              {embedSeen
+                ? "Decay is active on your storefront."
+                : "This step ticks itself once a visitor (or you) opens your storefront with the embed on."}{" "}
+              <s-link href="/app/help#embed">Step-by-step guide with screenshots</s-link>
             </s-paragraph>
           </Step>
         </s-stack>

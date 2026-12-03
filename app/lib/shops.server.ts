@@ -7,6 +7,7 @@ export type ShopSettings = {
   klaviyoTestedAt: Date | null;
   revealOnScreen: boolean;
   dailyCodeCap: number;
+  embedSeenAt: Date | null;
 };
 
 export async function ensureShop(shop: string) {
@@ -27,7 +28,16 @@ export async function getShopSettings(shop: string): Promise<ShopSettings> {
     klaviyoTestedAt: r.klaviyo_tested_at,
     revealOnScreen: r.reveal_on_screen,
     dailyCodeCap: r.daily_code_cap,
+    embedSeenAt: r.embed_seen_at ?? null,
   };
+}
+
+/** The storefront embed called the app: remember it (at most once an hour). */
+export async function markEmbedSeen(shop: string) {
+  await q(
+    "UPDATE decay_shop SET embed_seen_at = now() WHERE shop = $1 AND (embed_seen_at IS NULL OR embed_seen_at < now() - interval '1 hour')",
+    [shop],
+  );
 }
 
 export async function saveKlaviyoKey(shop: string, apiKey: string | null) {
