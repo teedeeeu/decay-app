@@ -13,7 +13,7 @@ export type DecayDiscountSummary = {
 
 const LIST = `#graphql
   query DecayDiscounts($after: String) {
-    codeDiscountNodes(first: 100, after: $after, sortKey: CREATED_AT, reverse: true) {
+    codeDiscountNodes(first: 100, after: $after, reverse: true) {
       pageInfo { hasNextPage endCursor }
       nodes {
         id
@@ -30,6 +30,7 @@ export async function listDecayDiscounts(admin: AdminGraphql, shop: string): Pro
   for (let page = 0; page < 5; page++) {
     const res = await admin(LIST, { variables: { after } });
     const body: any = await res.json();
+    if (body.errors?.length) console.error(`[decay] listDecayDiscounts for ${shop}: ${JSON.stringify(body.errors).slice(0, 500)}`);
     const conn = body.data?.codeDiscountNodes;
     for (const n of conn?.nodes ?? []) {
       if (n.codeDiscount?.__typename !== "DiscountCodeApp" || !n.metafield) continue;
