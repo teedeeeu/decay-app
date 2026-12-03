@@ -13,12 +13,12 @@ export type DecayDiscountSummary = {
 
 const LIST = `#graphql
   query DecayDiscounts($after: String) {
-    codeDiscountNodes(first: 100, after: $after, reverse: true) {
+    discountNodes(first: 100, after: $after, reverse: true) {
       pageInfo { hasNextPage endCursor }
       nodes {
         id
         metafield(namespace: "$app", key: "decay-config") { jsonValue }
-        codeDiscount { __typename ... on DiscountCodeApp { title status } }
+        discount { __typename ... on DiscountCodeApp { title status } }
       }
     }
   }`;
@@ -43,15 +43,16 @@ export async function listDecayDiscountsWithError(
       lastListError = body.errors.map((e: any) => e.message).join("; ").slice(0, 300);
       console.error(`[decay] listDecayDiscounts for ${shop}: ${lastListError}`);
     }
-    const conn = body.data?.codeDiscountNodes;
+    const conn = body.data?.discountNodes;
     for (const n of conn?.nodes ?? []) {
-      seen.push(`${n.codeDiscount?.__typename}:${n.metafield ? "mf" : "none"}`);
-      if (n.codeDiscount?.__typename !== "DiscountCodeApp" || !n.metafield) continue;
+      seen.push(`${n.discount?.__typename}:${n.metafield ? "mf" : "none"}:${String(n.id).split("/").slice(-2).join("/")}`);
+      if (n.discount?.__typename !== "DiscountCodeApp" || !n.metafield) continue;
       const cfg = n.metafield.jsonValue ?? {};
       out.push({
-        id: n.id,
-        title: n.codeDiscount.title,
-        status: n.codeDiscount.status,
+        // discountNodes ids are DiscountNode gids; the rest of the app uses DiscountCodeNode ids.
+        id: String(n.id).replace("gid://shopify/DiscountNode/", "gid://shopify/DiscountCodeNode/"),
+        title: n.discount.title,
+        status: n.discount.status,
         mode: cfg.mode === "fixed" || cfg.mode === "relative" ? cfg.mode : "unknown",
         tiers: Array.isArray(cfg.tiers) ? cfg.tiers.length : 0,
         codesIssued: 0,
