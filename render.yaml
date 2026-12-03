@@ -20,7 +20,7 @@ services:
     healthCheckPath: /
     envVars:
       - key: NODE_VERSION
-        value: "22.12.0"
+        value: "22"          # latest Node 22; some dependencies need 22.15+
       - key: NODE_ENV
         value: production
       - key: DATABASE_URL
