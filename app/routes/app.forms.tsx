@@ -56,21 +56,25 @@ export default function Forms() {
         ) : (
           <fetcher.Form method="post">
             <s-stack gap="base">
-              <s-select name="provider" label="Form type">
-                {PROVIDERS.map((p) => (
-                  <s-option key={p.value} value={p.value}>{p.label}</s-option>
+              <s-choice-list name="provider" label="Form type">
+                {PROVIDERS.map((p, i) => (
+                  <s-choice key={p.value} value={p.value} defaultSelected={i === 0}>
+                    {p.label}
+                  </s-choice>
                 ))}
-              </s-select>
+              </s-choice-list>
               <s-text-field
                 name="formId"
                 label="Form ID"
                 details="In Klaviyo: Sign-up forms → open the form; the ID is the last part of the URL (e.g. XyZ12a)."
               />
-              <s-select name="discountId" label="Discount that issues the codes">
-                {discounts.map((d) => (
-                  <s-option key={d.id} value={d.id}>{d.title}</s-option>
+              <s-choice-list name="discountId" label="Discount that issues the codes">
+                {discounts.map((d, i) => (
+                  <s-choice key={d.id} value={d.id} defaultSelected={i === 0}>
+                    {d.title}
+                  </s-choice>
                 ))}
-              </s-select>
+              </s-choice-list>
               <s-paragraph>
                 In the form's success step, write <s-text type="strong">{"{DECAY_CODE}"}</s-text> where the code
                 should appear. Decay replaces it once the code is ready.
