@@ -34,14 +34,14 @@ function fakeAdmin(opts: { config?: any; typename?: string; status?: string; fai
   const admin = async (query: string, o?: { variables?: any }) => {
     const v = o?.variables ?? {};
     let data: any;
-    if (query.includes("codeDiscountNode(")) {
+    if (query.includes("discountNode(")) {
       calls.push("load");
       data = {
         shop: { ianaTimezone: "Europe/Brussels", currencyCode: "EUR" },
-        codeDiscountNode: {
+        discountNode: {
           id: v.id,
           metafield: opts.config === null ? null : { jsonValue: opts.config ?? relConfig },
-          codeDiscount: { __typename: opts.typename ?? "DiscountCodeApp", title: "Welcome", status: opts.status ?? "ACTIVE", endsAt: null },
+          discount: { __typename: opts.typename ?? "DiscountCodeApp", title: "Welcome", status: opts.status ?? "ACTIVE", endsAt: null },
         },
       };
     } else if (query.includes("discountRedeemCodeBulkAdd")) {

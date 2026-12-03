@@ -40,10 +40,10 @@ export type DecayDiscount = {
 const DISCOUNT_QUERY = `#graphql
   query DecayDiscount($id: ID!) {
     shop { ianaTimezone currencyCode }
-    codeDiscountNode(id: $id) {
+    discountNode(id: $id) {
       id
       metafield(namespace: "$app", key: "decay-config") { jsonValue }
-      codeDiscount {
+      discount {
         __typename
         ... on DiscountCodeApp { title status endsAt }
       }
@@ -52,20 +52,23 @@ const DISCOUNT_QUERY = `#graphql
 
 /** Loads a discount and refuses anything that isn't an active relative-mode Decay discount. */
 export async function loadDecayDiscount(admin: AdminGraphql, discountId: string) {
-  const data = await gql(admin, DISCOUNT_QUERY, { id: discountId });
-  const node = data.codeDiscountNode;
-  if (!node || node.codeDiscount?.__typename !== "DiscountCodeApp" || !node.metafield?.jsonValue) {
+  // codeDiscountNode/codeDiscountNodes don't return discounts made with an app's
+  // function, so look the discount up as a DiscountNode (same numeric id).
+  const nodeId = discountId.replace("gid://shopify/DiscountCodeNode/", "gid://shopify/DiscountNode/");
+  const data = await gql(admin, DISCOUNT_QUERY, { id: nodeId });
+  const node = data.discountNode;
+  if (!node || node.discount?.__typename !== "DiscountCodeApp" || !node.metafield?.jsonValue) {
     throw new IssueError("notDecay", "Not a Decay discount");
   }
   const config = node.metafield.jsonValue;
   if (validateConfig(config).length) throw new IssueError("invalidConfig", "Discount settings are incomplete");
   if (config.mode !== "relative") throw new IssueError("notRelative", "Discount is not in relative mode");
-  if (node.codeDiscount.status !== "ACTIVE") throw new IssueError("inactive", "Discount is not active");
+  if (node.discount.status !== "ACTIVE") throw new IssueError("inactive", "Discount is not active");
   const discount: DecayDiscount = {
-    id: node.id,
-    title: node.codeDiscount.title,
-    status: node.codeDiscount.status,
-    endsAt: node.codeDiscount.endsAt,
+    id: discountId,
+    title: node.discount.title,
+    status: node.discount.status,
+    endsAt: node.discount.endsAt,
     config,
   };
   return { discount, timezone: data.shop.ianaTimezone as string, currency: data.shop.currencyCode as string };

@@ -24,7 +24,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     discounts: list.items,
     mappings,
     listError: list.error,
-    scanned: list.scanned,
     plan: { paid: plan.paid, name: plan.name, url: planSelectionUrl(shop), used: usedThisMonth, limit: freeCodesPerMonth() },
     embedUrl: `https://${shop}/admin/themes/current/editor?context=apps&activateAppId=${process.env.SHOPIFY_API_KEY}/decay-embed`,
   };
@@ -43,7 +42,7 @@ function Step({ done, title, children }: { done: boolean; title: string; childre
 }
 
 export default function Index() {
-  const { settings, discounts, mappings, plan, embedUrl, listError, scanned } = useLoaderData<typeof loader>();
+  const { settings, discounts, mappings, plan, embedUrl, listError } = useLoaderData<typeof loader>();
   const hasDiscount = discounts.length > 0;
   const usesRelative = discounts.some((d) => d.mode === "relative");
 
@@ -97,7 +96,7 @@ export default function Index() {
         {listError ? (
           <s-banner tone="critical" heading="Couldn't load your Decay discounts">{listError}</s-banner>
         ) : discounts.length === 0 ? (
-          <s-paragraph>No Decay discounts yet. [debug: {scanned}]</s-paragraph>
+          <s-paragraph>No Decay discounts yet.</s-paragraph>
         ) : (
           <s-table>
             <s-table-header-row>
