@@ -102,7 +102,10 @@ const WARNINGS = {
 function formatDate(date, time) {
   if (!date) return "";
   const d = new Date(`${date}T${time || "00:00"}:00`);
-  return `${d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })} ${time}`;
+  const opts = { weekday: "short", day: "numeric", month: "short" };
+  // Use the admin's language, not the browser's.
+  const text = shopify?.i18n?.formatDate ? shopify.i18n.formatDate(d, opts) : d.toLocaleDateString(undefined, opts);
+  return `${text} ${time}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -211,7 +214,7 @@ function App() {
   }
 
   const preview = sortedTiers(config)
-    .filter((t) => t.value > 0)
+    .filter((t) => t.value > 0 && (form.mode === "relative" ? Number.isInteger(t.afterHours) : t.startsAt))
     .map((t) =>
       form.mode === "fixed"
         ? `${formatDate(t.startsAt?.slice(0, 10), t.startsAt?.slice(11, 16))} → ${t.value}${unit === "%" ? "%" : ` ${unit}`}`
