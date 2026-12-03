@@ -1,0 +1,63 @@
+# Query cost is capped at 30 by Shopify. This query costs exactly 30:
+#   cart line: id 1, quantity 1, subtotal 1, product.id 1, inAnyCollection 3  = 7
+#   discount.metafield 3, presentmentCurrencyRate 1, triggeringDiscountCode 1 = 5
+#   localTime.date 1, 11 × timeAfter (2-hour blocks), 6 × dateTimeAfter      = 18
+# Check with: shopify app function run (Shopify reports the real complexity).
+query Input(
+  $t1: DateTimeWithoutTimezone!
+  $t2: DateTimeWithoutTimezone!
+  $t3: DateTimeWithoutTimezone!
+  $t4: DateTimeWithoutTimezone!
+  $t5: DateTimeWithoutTimezone!
+  $t6: DateTimeWithoutTimezone!
+  $collectionIds: [ID!] = []
+) {
+  cart {
+    lines {
+      id
+      quantity
+      cost {
+        subtotalAmount {
+          amount
+        }
+      }
+      merchandise {
+        ... on ProductVariant {
+          product {
+            id
+            inAnyCollection(ids: $collectionIds)
+          }
+        }
+      }
+    }
+  }
+  discount {
+    metafield(namespace: "$app", key: "decay-config") {
+      jsonValue
+    }
+  }
+  presentmentCurrencyRate
+  triggeringDiscountCode
+  shop {
+    localTime {
+      date
+      h02: timeAfter(time: "02:00:00")
+      h04: timeAfter(time: "04:00:00")
+      h06: timeAfter(time: "06:00:00")
+      h08: timeAfter(time: "08:00:00")
+      h10: timeAfter(time: "10:00:00")
+      h12: timeAfter(time: "12:00:00")
+      h14: timeAfter(time: "14:00:00")
+      h16: timeAfter(time: "16:00:00")
+      h18: timeAfter(time: "18:00:00")
+      h20: timeAfter(time: "20:00:00")
+      h22: timeAfter(time: "22:00:00")
+      t1: dateTimeAfter(dateTime: $t1)
+      t2: dateTimeAfter(dateTime: $t2)
+      t3: dateTimeAfter(dateTime: $t3)
+      t4: dateTimeAfter(dateTime: $t4)
+      t5: dateTimeAfter(dateTime: $t5)
+      t6: dateTimeAfter(dateTime: $t6)
+    }
+  }
+}

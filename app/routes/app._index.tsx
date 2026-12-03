@@ -1,0 +1,125 @@
+import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
+import { useLoaderData } from "react-router";
+import { boundary } from "@shopify/shopify-app-react-router/server";
+import { authenticate } from "../shopify.server";
+import { listDecayDiscounts, numericId } from "../lib/admin.server";
+import { getShopSettings, listMappings } from "../lib/shops.server";
+import { billingRequired, getPlan, planSelectionUrl } from "../lib/billing.server";
+
+export const loader = async ({ request }: LoaderFunctionArgs) => {
+  const { admin, session } = await authenticate.admin(request);
+  const gql = (query: string, opts?: any) => admin.graphql(query, opts);
+  const shop = session.shop;
+  const [settings, discounts, mappings, plan] = await Promise.all([
+    getShopSettings(shop),
+    listDecayDiscounts(gql, shop),
+    listMappings(shop),
+    getPlan(gql, shop),
+  ]);
+  return {
+    shop,
+    settings,
+    discounts,
+    mappings,
+    plan: { active: plan.active, name: plan.name, required: billingRequired(), url: planSelectionUrl(shop) },
+    embedUrl: `https://${shop}/admin/themes/current/editor?context=apps&activateAppId=${process.env.SHOPIFY_API_KEY}/decay-embed`,
+  };
+};
+
+function Step({ done, title, children }: { done: boolean; title: string; children: React.ReactNode }) {
+  return (
+    <s-stack direction="inline" gap="base" alignItems="start">
+      <s-icon type={done ? "check-circle-filled" : "circle"} tone={done ? "success" : "neutral"} />
+      <s-stack gap="small-200">
+        <s-text type="strong">{title}</s-text>
+        {children}
+      </s-stack>
+    </s-stack>
+  );
+}
+
+export default function Index() {
+  const { settings, discounts, mappings, plan, embedUrl } = useLoaderData<typeof loader>();
+  const hasDiscount = discounts.length > 0;
+  const usesRelative = discounts.some((d) => d.mode === "relative");
+
+  return (
+    <s-page heading="Decay">
+      <s-button slot="primary-action" href="shopify://admin/discounts/new" target="_top">
+        Create Decay discount
+      </s-button>
+
+      {plan.required && !plan.active ? (
+        <s-banner tone="warning" heading="Choose a plan">
+          Per-customer codes are only issued with an active plan.{" "}
+          <s-link href={plan.url} target="_top">See plans</s-link>
+        </s-banner>
+      ) : null}
+
+      <s-section heading="Get started">
+        <s-stack gap="base">
+          <Step done={hasDiscount} title="1. Create a Decay discount">
+            <s-paragraph>
+              Go to Discounts → Create discount → <s-text type="strong">Decay – time-based discount</s-text>. Set the
+              code, dates and limits as usual, then set the tiers in the Decay block.
+            </s-paragraph>
+          </Step>
+          <Step done={!usesRelative || settings.klaviyoConnected} title="2. Connect Klaviyo (per-customer codes only)">
+            <s-paragraph>
+              Needed to email each customer their code. <s-link href="/app/settings">Open settings</s-link>
+            </s-paragraph>
+          </Step>
+          <Step done={!usesRelative || mappings.length > 0} title="3. Link a signup form to the discount">
+            <s-paragraph>
+              Tell Decay which form issues codes. <s-link href="/app/forms">Signup forms</s-link>
+            </s-paragraph>
+          </Step>
+          <Step done={false} title="4. Turn on the Decay app embed in your theme">
+            <s-paragraph>
+              It shows the code in the form's success message.{" "}
+              <s-link href={embedUrl} target="_blank">Open theme editor</s-link>
+            </s-paragraph>
+          </Step>
+        </s-stack>
+      </s-section>
+
+      <s-section heading="Your Decay discounts">
+        {discounts.length === 0 ? (
+          <s-paragraph>No Decay discounts yet.</s-paragraph>
+        ) : (
+          <s-table>
+            <s-table-header-row>
+              <s-table-header>Discount</s-table-header>
+              <s-table-header>Type</s-table-header>
+              <s-table-header>Status</s-table-header>
+              <s-table-header format="numeric">Codes issued</s-table-header>
+            </s-table-header-row>
+            <s-table-body>
+              {discounts.map((d) => (
+                <s-table-row key={d.id}>
+                  <s-table-cell>
+                    <s-link href={`shopify://admin/discounts/${numericId(d.id)}`} target="_top">
+                      {d.title}
+                    </s-link>
+                  </s-table-cell>
+                  <s-table-cell>{d.mode === "relative" ? "Per-customer countdown" : d.mode === "fixed" ? "Fixed schedule" : "Not set up"}</s-table-cell>
+                  <s-table-cell>
+                    <s-badge tone={d.status === "ACTIVE" ? "success" : "neutral"}>{d.status.toLowerCase()}</s-badge>
+                  </s-table-cell>
+                  <s-table-cell>{d.mode === "relative" ? d.codesIssued : "–"}</s-table-cell>
+                </s-table-row>
+              ))}
+            </s-table-body>
+          </s-table>
+        )}
+      </s-section>
+
+      <s-section slot="aside" heading="Plan">
+        <s-paragraph>{plan.active ? `Current plan: ${plan.name}` : "No plan selected."}</s-paragraph>
+        <s-link href={plan.url} target="_top">{plan.active ? "Change plan" : "See plans"}</s-link>
+      </s-section>
+    </s-page>
+  );
+}
+
+export const headers: HeadersFunction = (headersArgs) => boundary.headers(headersArgs);

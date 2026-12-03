@@ -1,0 +1,42 @@
+# Shopify app configuration. `client_id`, `name` and the URLs are filled in by
+# `shopify app config link` (see docs/SETUP.md). Replace YOUR-APP-URL with the
+# Render URL, e.g. https://decay-app.onrender.com
+client_id = ""
+name = "Decay – time-based discount codes"
+application_url = "https://YOUR-APP-URL"
+embedded = true
+
+[access_scopes]
+# write_discounts: read/write Decay discounts, their metafields and codes.
+# read_products: show collection/product names in the discount settings.
+scopes = "write_discounts,read_products"
+
+[auth]
+redirect_urls = ["https://YOUR-APP-URL/auth/callback"]
+
+[app_proxy]
+# Storefront requests to https://<shop>/apps/decay/* are signed by Shopify and
+# forwarded to /proxy/* on the app server.
+url = "https://YOUR-APP-URL/proxy"
+subpath = "decay"
+prefix = "apps"
+
+[webhooks]
+api_version = "2026-10"
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/app/uninstalled"
+  topics = ["app/uninstalled"]
+
+  [[webhooks.subscriptions]]
+  topics = ["app/scopes_update"]
+  uri = "/webhooks/app/scopes_update"
+
+  # Mandatory privacy webhooks for App Store apps.
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/compliance"
+  compliance_topics = ["customers/data_request", "customers/redact", "shop/redact"]
+
+[build]
+automatically_update_urls_on_dev = true
+include_config_on_deploy = true
