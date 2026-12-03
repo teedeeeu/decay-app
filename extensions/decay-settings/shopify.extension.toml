@@ -13,3 +13,7 @@ target = "admin.discount-details.function-settings.render"
 [[extensions.metafields]]
 namespace = "$app"
 key = "decay-config"
+
+[[extensions.metafields]]
+namespace = "$app"
+key = "decay-input"
