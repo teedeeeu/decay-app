@@ -1,49 +1,30 @@
-import { useState } from "react";
-import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
-import { Form, useActionData, useLoaderData } from "react-router";
+import type { LoaderFunctionArgs } from "react-router";
+import { useLoaderData } from "react-router";
 
 import { login } from "../../shopify.server";
-import { loginErrorMessage } from "./error.server";
+import { publisher } from "../../lib/publisher.server";
 
+// Merchants never type their shop address (App Store requirement 2.3.1).
+// Shopify always opens the app with ?shop=…; then we start OAuth right away.
+// Anyone landing here without it is pointed to the Shopify admin / App Store.
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const errors = loginErrorMessage(await login(request));
-
-  return { errors };
-};
-
-export const action = async ({ request }: ActionFunctionArgs) => {
-  const errors = loginErrorMessage(await login(request));
-
-  return {
-    errors,
-  };
+  const url = new URL(request.url);
+  if (url.searchParams.get("shop")) await login(request); // throws a redirect into OAuth
+  return { appStoreUrl: publisher().appStoreUrl || "/" };
 };
 
 export default function Auth() {
-  const loaderData = useLoaderData<typeof loader>();
-  const actionData = useActionData<typeof action>();
-  const [shop, setShop] = useState("");
-  const { errors } = actionData || loaderData;
-
+  const { appStoreUrl } = useLoaderData<typeof loader>();
   return (
-    <>
-      <script src="https://cdn.shopify.com/shopifycloud/polaris.js" />
-      <s-page>
-        <Form method="post">
-        <s-section heading="Log in">
-          <s-text-field
-            name="shop"
-            label="Shop domain"
-            details="example.myshopify.com"
-            value={shop}
-            onChange={(e) => setShop(e.currentTarget.value)}
-            autocomplete="on"
-            error={errors.shop}
-          ></s-text-field>
-          <s-button type="submit">Log in</s-button>
-        </s-section>
-        </Form>
-      </s-page>
-    </>
+    <main style={{ fontFamily: "system-ui, sans-serif", maxWidth: 520, margin: "15vh auto", padding: 24, lineHeight: 1.5 }}>
+      <h1 style={{ fontSize: 24 }}>Open Decay from Shopify</h1>
+      <p>
+        Decay runs inside your Shopify admin. Open it from <strong>Apps → Decay</strong> in your admin, or install it
+        from the Shopify App Store.
+      </p>
+      <p>
+        <a href={appStoreUrl}>Get Decay on the Shopify App Store</a>
+      </p>
+    </main>
   );
 }
