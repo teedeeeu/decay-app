@@ -12,6 +12,7 @@ Partner Dashboard → Apps → Decay → Distribution → App Store listing.
 | Support URL | https://decay-app.onrender.com/support |
 | Terms of service | https://decay-app.onrender.com/terms |
 | Marketing website | https://decay-app.onrender.com |
+| Screencast URL | https://decay-app.onrender.com/screencast.mp4 |
 | Category | Marketing and conversion → Discounts |
 
 Fill in `PUBLISHER_NAME`, `PUBLISHER_ADDRESS`, `PUBLISHER_VAT` and `SUPPORT_EMAIL` on Render
