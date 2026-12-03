@@ -268,9 +268,13 @@ function App() {
             <s-text color="subdued">Times use your store's time zone. Up to {MAX_FIXED_TIERS} steps.</s-text>
           )}
           {form.tiers.map((t, i) => (
-            <s-stack key={i} direction="inline" gap="base" alignItems="end">
-              <s-box inlineSize="120px">
-                <s-number-field
+            <s-grid
+              key={i}
+              gridTemplateColumns={form.mode === "fixed" ? "120px 1fr 120px 44px" : "120px 160px 44px"}
+              gap="base"
+              alignItems="end"
+            >
+              <s-number-field
                   label={i === 0 ? "Value" : ""}
                   labelAccessibilityVisibility={i === 0 ? "visible" : "exclusive"}
                   value={t.value}
@@ -279,7 +283,6 @@ function App() {
                   suffix={unit}
                   onInput={(e) => setTier(i, { value: e.currentTarget.value })}
                 />
-              </s-box>
               {form.mode === "fixed" ? (
                 <>
                   <s-date-field
@@ -302,7 +305,6 @@ function App() {
                   </s-select>
                 </>
               ) : (
-                <s-box inlineSize="160px">
                   <s-number-field
                     label={i === 0 ? "From hour" : ""}
                     labelAccessibilityVisibility={i === 0 ? "visible" : "exclusive"}
@@ -312,7 +314,6 @@ function App() {
                     suffix="h"
                     onInput={(e) => setTier(i, { afterHours: e.currentTarget.value })}
                   />
-                </s-box>
               )}
               {form.tiers.length > 1 ? (
                 <s-button
@@ -322,8 +323,10 @@ function App() {
                 >
                   <s-icon type="x-circle" />
                 </s-button>
-              ) : null}
-            </s-stack>
+              ) : (
+                <s-box />
+              )}
+            </s-grid>
           ))}
           {form.tiers.length < maxTiers ? (
             <s-button
