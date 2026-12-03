@@ -1,9 +1,7 @@
-# Shopify app configuration. `client_id`, `name` and the URLs are filled in by
-# `shopify app config link` (see docs/SETUP.md). Replace YOUR-APP-URL with the
-# Render URL, e.g. https://decay-app.onrender.com
-client_id = ""
+# Shopify app configuration, deployed to Shopify by .github/workflows/deploy-shopify.yml.
+client_id = "008a623637f469b05343491d878079c7"
 name = "Decay"
-application_url = "https://YOUR-APP-URL"
+application_url = "https://decay-app.onrender.com"
 embedded = true
 
 [access_scopes]
@@ -12,12 +10,12 @@ embedded = true
 scopes = "write_discounts,read_products"
 
 [auth]
-redirect_urls = ["https://YOUR-APP-URL/auth/callback"]
+redirect_urls = ["https://decay-app.onrender.com/auth/callback"]
 
 [app_proxy]
 # Storefront requests to https://<shop>/apps/decay/* are signed by Shopify and
 # forwarded to /proxy/* on the app server.
-url = "https://YOUR-APP-URL/proxy"
+url = "https://decay-app.onrender.com/proxy"
 subpath = "decay"
 prefix = "apps"
 
