@@ -2,8 +2,7 @@ import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useLoaderData } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
-import { listDecayDiscounts } from "../lib/admin.server";
-import * as adminLib from "../lib/admin.server";
+import { listDecayDiscountsWithError } from "../lib/admin.server";
 import { numericId } from "../lib/format";
 import { codesIssuedSince, getShopSettings, listMappings } from "../lib/shops.server";
 import { freeCodesPerMonth, getPlan, planSelectionUrl, startOfMonthUTC } from "../lib/billing.server";
@@ -12,9 +11,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin, session } = await authenticate.admin(request);
   const gql = (query: string, opts?: any) => admin.graphql(query, opts);
   const shop = session.shop;
-  const [settings, discounts, mappings, plan, usedThisMonth] = await Promise.all([
+  const [settings, list, mappings, plan, usedThisMonth] = await Promise.all([
     getShopSettings(shop),
-    listDecayDiscounts(gql, shop),
+    listDecayDiscountsWithError(gql, shop),
     listMappings(shop),
     getPlan(gql, shop),
     codesIssuedSince(shop, startOfMonthUTC(new Date())),
@@ -22,9 +21,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   return {
     shop,
     settings,
-    discounts,
+    discounts: list.items,
     mappings,
-    listError: adminLib.lastListError,
+    listError: list.error,
     plan: { paid: plan.paid, name: plan.name, url: planSelectionUrl(shop), used: usedThisMonth, limit: freeCodesPerMonth() },
     embedUrl: `https://${shop}/admin/themes/current/editor?context=apps&activateAppId=${process.env.SHOPIFY_API_KEY}/decay-embed`,
   };
