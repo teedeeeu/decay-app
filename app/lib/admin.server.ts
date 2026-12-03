@@ -69,3 +69,26 @@ export async function listDecayDiscountsWithError(
   }
   return { items: out, error: lastListError };
 }
+
+/**
+ * Admin link that opens a new discount of Decay's own type. Shopify needs the
+ * function's id; without it, /discounts/new falls back to "Amount off products".
+ */
+export async function newDecayDiscountUrl(admin: AdminGraphql): Promise<string> {
+  try {
+    const res = await admin(`#graphql
+      query DecayFunction {
+        shopifyFunctions(first: 25, apiType: "discount") {
+          nodes { id title app { apiKey } }
+        }
+      }`);
+    const body: any = await res.json();
+    const nodes: any[] = body.data?.shopifyFunctions?.nodes ?? [];
+    const own = nodes.find((n) => n.app?.apiKey === process.env.SHOPIFY_API_KEY) ?? nodes.find((n) => /decay/i.test(n.title));
+    if (own?.id) return `shopify://admin/discounts/new/app?functionId=${encodeURIComponent(own.id)}`;
+    if (body.errors?.length) console.error(`[decay] shopifyFunctions: ${JSON.stringify(body.errors).slice(0, 300)}`);
+  } catch (err) {
+    console.error("[decay] could not look up the Decay function", err);
+  }
+  return "shopify://admin/discounts";
+}

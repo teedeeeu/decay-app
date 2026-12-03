@@ -2,7 +2,7 @@ import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useLoaderData } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
-import { listDecayDiscountsWithError } from "../lib/admin.server";
+import { listDecayDiscountsWithError, newDecayDiscountUrl } from "../lib/admin.server";
 import { numericId } from "../lib/format";
 import { codesIssuedSince, getShopSettings, listMappings } from "../lib/shops.server";
 import { freeCodesPerMonth, getPlan, planSelectionUrl, startOfMonthUTC } from "../lib/billing.server";
@@ -11,12 +11,13 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin, session } = await authenticate.admin(request);
   const gql = (query: string, opts?: any) => admin.graphql(query, opts);
   const shop = session.shop;
-  const [settings, list, mappings, plan, usedThisMonth] = await Promise.all([
+  const [settings, list, mappings, plan, usedThisMonth, createUrl] = await Promise.all([
     getShopSettings(shop),
     listDecayDiscountsWithError(gql, shop),
     listMappings(shop),
     getPlan(gql, shop),
     codesIssuedSince(shop, startOfMonthUTC(new Date())),
+    newDecayDiscountUrl(gql),
   ]);
   return {
     shop,
@@ -24,6 +25,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     discounts: list.items,
     mappings,
     listError: list.error,
+    createUrl,
     plan: { paid: plan.paid, name: plan.name, url: planSelectionUrl(shop), used: usedThisMonth, limit: freeCodesPerMonth() },
     embedUrl: `https://${shop}/admin/themes/current/editor?context=apps&activateAppId=${process.env.SHOPIFY_API_KEY}/decay-embed`,
   };
@@ -42,13 +44,13 @@ function Step({ done, title, children }: { done: boolean; title: string; childre
 }
 
 export default function Index() {
-  const { settings, discounts, mappings, plan, embedUrl, listError } = useLoaderData<typeof loader>();
+  const { settings, discounts, mappings, plan, embedUrl, listError, createUrl } = useLoaderData<typeof loader>();
   const hasDiscount = discounts.length > 0;
   const usesRelative = discounts.some((d) => d.mode === "relative");
 
   return (
     <s-page heading="Decay">
-      <s-button slot="primary-action" href="shopify://admin/discounts/new" target="_top">
+      <s-button slot="primary-action" href={createUrl} target="_top">
         Create Decay discount
       </s-button>
 
@@ -69,8 +71,9 @@ export default function Index() {
         <s-stack gap="base">
           <Step done={hasDiscount} title="1. Create a Decay discount">
             <s-paragraph>
-              Go to Discounts → Create discount → <s-text type="strong">Decay – time-based discount</s-text>. Set the
-              code, dates and limits as usual, then set the tiers in the Decay block.
+              <s-link href={createUrl} target="_top">Create a Decay discount</s-link>, or go to Discounts → Create
+              discount → <s-text type="strong">Decay – time-based discount</s-text>. Set the code, dates and limits as
+              usual, then set the steps in the Decay block.
             </s-paragraph>
           </Step>
           <Step done={!usesRelative || settings.klaviyoConnected} title="2. Connect Klaviyo (per-customer codes only)">
