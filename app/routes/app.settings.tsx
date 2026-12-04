@@ -24,7 +24,7 @@ export const action = async ({ request }: ActionFunctionArgs): Promise<ActionDat
 
   if (intent === "connect") {
     const key = String(form.get("apiKey") || "").trim();
-    if (!/^pk_[A-Za-z0-9]{20,}$/.test(key)) {
+    if (!/^pk_[A-Za-z0-9_-]{20,200}$/.test(key)) {
       return { ok: false, message: "That doesn't look like a Klaviyo private API key (it starts with pk_)." };
     }
     await saveKlaviyoKey(shop, key);
