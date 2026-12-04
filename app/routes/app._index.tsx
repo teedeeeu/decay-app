@@ -5,12 +5,14 @@ import { authenticate } from "../shopify.server";
 import { listDecayDiscountsWithError, newDecayDiscountUrl } from "../lib/admin.server";
 import { numericId } from "../lib/format";
 import { codesIssuedSince, getShopSettings, listMappings } from "../lib/shops.server";
-import { freeCodesPerMonth, getPlan, planSelectionUrl, startOfMonthUTC } from "../lib/billing.server";
+import { clearPlanCache, freeCodesPerMonth, getPlan, planSelectionUrl, startOfMonthUTC } from "../lib/billing.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin, session } = await authenticate.admin(request);
   const gql = (query: string, opts?: any) => admin.graphql(query, opts);
   const shop = session.shop;
+  // Always show the current plan here, e.g. right after a plan change.
+  clearPlanCache(shop);
   const [settings, list, mappings, plan, usedThisMonth, createUrl] = await Promise.all([
     getShopSettings(shop),
     listDecayDiscountsWithError(gql, shop),
@@ -26,7 +28,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     mappings,
     listError: list.error,
     createUrl,
-    plan: { paid: plan.paid, name: plan.name, url: planSelectionUrl(shop), used: usedThisMonth, limit: freeCodesPerMonth() },
+    plan: { paid: plan.paid, name: plan.name, url: planSelectionUrl(shop, plan.handle), used: usedThisMonth, limit: freeCodesPerMonth() },
     embedSeen: Boolean(settings.embedSeenAt && Date.now() - new Date(settings.embedSeenAt).getTime() < 7 * 86400_000),
     embedUrl: `https://${shop}/admin/themes/current/editor?context=apps&activateAppId=${process.env.SHOPIFY_API_KEY}/decay-embed`,
   };
