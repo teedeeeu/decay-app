@@ -3,6 +3,8 @@ import { render } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import {
   validateConfig,
+  blockErrors,
+  roundUpToBlock,
   configWarnings,
   buildInputVariables,
   sortedTiers,
@@ -84,6 +86,8 @@ const MESSAGES = {
   invalidValue: "Every step needs a value above 0 (and at most 100%).",
   invalidStart: "Every step needs a date and time.",
   invalidAfterHours: "Every step needs a whole number of hours (0 or more).",
+  oddHours: "Use an even number of hours (0, 2, 4, 6 …). Codes change value in 2-hour steps.",
+  oddEndsAfter: "\"Code valid for\" must be an even number of hours (2-hour steps), or 0 for no expiry.",
   duplicateStart: "Two steps start at the same moment.",
   invalidPrefix: "The code prefix can only use A–Z, 0–9 and -, up to 10 characters.",
   invalidEndsAfter: "\"Code valid for\" must be a whole number of hours (0 = no expiry).",
@@ -162,7 +166,7 @@ function App() {
   }, []);
 
   const config = toConfig(form);
-  const errors = validateConfig(config);
+  const errors = [...validateConfig(config), ...blockErrors(config)];
   const warnings = errors.length ? [] : configWarnings(config);
   const maxTiers = form.mode === "fixed" ? MAX_FIXED_TIERS : MAX_RELATIVE_TIERS;
   const unit = form.valueType === "percentage" ? "%" : currency;
@@ -280,8 +284,8 @@ function App() {
         <s-stack gap="base">
           {form.mode === "relative" ? (
             <s-text color="subdued">
-              Hours are counted from the moment the customer's code was issued. Steps switch in 2-hour blocks, never
-              early.
+              Hours are counted from the moment the customer's code was issued, in 2-hour steps (0, 2, 4 … 48, 96).
+              Odd numbers are rounded up.
             </s-text>
           ) : (
             <s-text color="subdued">Times use your store's time zone. Up to {MAX_FIXED_TIERS} steps.</s-text>
@@ -329,9 +333,13 @@ function App() {
                     labelAccessibilityVisibility={i === 0 ? "visible" : "exclusive"}
                     value={t.afterHours}
                     min={0}
-                    step={1}
+                    step={2}
                     suffix="h"
                     onInput={(e) => setTier(i, { afterHours: e.currentTarget.value })}
+                    onBlur={(e) => {
+                      const v = e.currentTarget.value;
+                      if (v !== "" && v != null) setTier(i, { afterHours: String(roundUpToBlock(v)) });
+                    }}
                   />
               )}
               {form.tiers.length > 1 ? (
@@ -371,12 +379,16 @@ function App() {
             />
             <s-number-field
               label="Code valid for"
-              details="Hours after the code is issued. 0 = no expiry (the discount's end date still applies)."
+              details="Hours after the code is issued, in 2-hour steps. 0 = no expiry (the discount's end date still applies)."
               value={form.endsAfterHours}
               min={0}
-              step={1}
+              step={2}
               suffix="h"
               onInput={(e) => set({ endsAfterHours: e.currentTarget.value })}
+              onBlur={(e) => {
+                const v = e.currentTarget.value;
+                if (v !== "" && v != null) set({ endsAfterHours: String(roundUpToBlock(v)) });
+              }}
             />
             <s-text color="subdued">
               Tip: under Maximum discount uses, turn on "Limit to one use per customer". All codes of this discount

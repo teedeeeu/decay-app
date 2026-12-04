@@ -41,3 +41,6 @@ export function pickRelativeTier(cfg: DecayConfig, nowHour: number | null, issue
 export function currentBlockHour(localTime: Record<string, unknown>): number;
 export function round2(n: number): number;
 export function run(input: unknown): { operations: unknown[] };
+
+export declare function blockErrors(cfg: any): { code: string; field: string }[];
+export declare function roundUpToBlock(hours: number | string): number;

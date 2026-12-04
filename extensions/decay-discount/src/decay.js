@@ -150,6 +150,30 @@ export function validateConfig(cfg) {
 }
 
 /** Warnings don't block saving. */
+/**
+ * Editor-only check: relative mode works in BLOCK_HOURS (2-hour) steps, so step
+ * starts and "Code valid for" must be even. Kept out of validateConfig so
+ * discounts saved before this rule keep running at checkout.
+ */
+export function blockErrors(cfg) {
+  if (cfg?.mode !== "relative") return [];
+  const out = [];
+  (cfg.tiers || []).forEach((t, i) => {
+    if (Number.isInteger(t?.afterHours) && t.afterHours % BLOCK_HOURS !== 0)
+      out.push({ code: "oddHours", field: `tiers.${i}.afterHours` });
+  });
+  if (Number.isInteger(cfg.endsAfterHours) && cfg.endsAfterHours % BLOCK_HOURS !== 0)
+    out.push({ code: "oddEndsAfter", field: "endsAfterHours" });
+  return out;
+}
+
+/** Rounds hours up to the next 2-hour step (never earlier than asked). */
+export function roundUpToBlock(hours) {
+  const n = Math.max(0, Math.ceil(Number(hours)));
+  if (!Number.isFinite(n)) return hours;
+  return Math.ceil(n / BLOCK_HOURS) * BLOCK_HOURS;
+}
+
 export function configWarnings(cfg) {
   const warnings = [];
   const sorted = sortedTiers(cfg);

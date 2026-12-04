@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
+  blockErrors,
+  roundUpToBlock,
   run,
   makeCode,
   parseCode,
@@ -354,5 +356,20 @@ describe("validation", () => {
   it("warns about relative setups that confuse customers", () => {
     expect(configWarnings(relCfg({ tiers: [{ value: 10, afterHours: 5 }] })).map((w) => w.code)).toContain("firstTierNotZero");
     expect(configWarnings(relCfg({ endsAfterHours: 48 })).map((w) => w.code)).toContain("tierAfterExpiry");
+  });
+});
+
+describe("2-hour steps in the editor", () => {
+  it("rounds odd hours up, never down", () => {
+    expect(roundUpToBlock(0)).toBe(0);
+    expect(roundUpToBlock(1)).toBe(2);
+    expect(roundUpToBlock(45)).toBe(46);
+    expect(roundUpToBlock("96")).toBe(96);
+  });
+  it("flags odd step starts and odd expiry in relative mode only", () => {
+    const cfg = { mode: "relative", endsAfterHours: 7, tiers: [{ afterHours: 0 }, { afterHours: 45 }] };
+    expect(blockErrors(cfg).map((e) => e.code)).toEqual(["oddHours", "oddEndsAfter"]);
+    expect(blockErrors({ ...cfg, mode: "fixed" })).toEqual([]);
+    expect(blockErrors({ mode: "relative", endsAfterHours: 0, tiers: [{ afterHours: 48 }] })).toEqual([]);
   });
 });
