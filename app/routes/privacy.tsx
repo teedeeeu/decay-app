@@ -6,7 +6,7 @@ import { toPublicSite } from "../lib/site.server";
 // Public privacy policy, linked from the App Store listing: https://getdecay.site/privacy
 export const loader = async ({ request }: { request: Request }) => {
   toPublicSite(request);
-  return ({ ...publisher(), updated: "3 December 2026" });
+  return ({ ...publisher(), updated: "9 December 2026" });
 };
 
 export const meta = () => [
@@ -68,9 +68,14 @@ export default function Privacy() {
 
       <h2>This website</h2>
       <p>
-        This website sets no tracking or advertising cookies and uses no analytics. Our hosting provider keeps
-        standard server logs (such as IP addresses) for a short time for security. Fonts are served from our own
-        server and from Shopify's content delivery network.
+        This website sets no cookies and uses no third-party analytics or advertising tools. To see how the site is
+        used, we count page views and clicks on links and buttons ourselves, without cookies. For each visit we keep
+        the page, the button or link clicked, the referring website, any campaign tags in the link (utm_…), and the
+        device type and browser family. To tell visitors apart within one day we store a one-way hash of your IP
+        address and browser, combined with a secret that changes every day, so a visitor can't be recognised on
+        another day or identified. We never store the IP address itself in these statistics, and we delete them
+        after about 13 months. Our hosting provider keeps standard server logs (such as IP addresses) for a short
+        time for security. Fonts are served from our own server.
       </p>
 
       <h2>How long we keep it</h2>

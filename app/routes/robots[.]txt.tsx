@@ -10,6 +10,8 @@ export const loader = () =>
       "Disallow: /auth",
       "Disallow: /proxy",
       "Disallow: /webhooks",
+      "Disallow: /stats",
+      "Disallow: /e",
       "",
       `Sitemap: ${SITE_URL}/sitemap.xml`,
       "",

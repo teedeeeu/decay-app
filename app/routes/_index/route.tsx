@@ -134,14 +134,28 @@ function Mark({ size = 40 }: { size?: number }) {
   );
 }
 
-function CtaButton({ appStoreUrl, email, big = false }: { appStoreUrl: string; email: string; big?: boolean }) {
+function CtaButton({
+  appStoreUrl,
+  email,
+  big = false,
+  where,
+}: {
+  appStoreUrl: string;
+  email: string;
+  big?: boolean;
+  where: string;
+}) {
   const cls = `${styles.btn} ${styles.btnPrimary} ${big ? styles.btnBig : ""}`;
   return appStoreUrl ? (
-    <a className={cls} href={appStoreUrl}>
+    <a className={cls} href={appStoreUrl} data-track={`CTA: Install (${where})`}>
       Install on Shopify – free
     </a>
   ) : (
-    <a className={cls} href={`mailto:${email}?subject=${encodeURIComponent("Decay early access")}`}>
+    <a
+      className={cls}
+      href={`mailto:${email}?subject=${encodeURIComponent("Decay early access")}`}
+      data-track={`CTA: Get early access (${where})`}
+    >
       Get early access
     </a>
   );
@@ -183,6 +197,7 @@ function Melter() {
         id="hours"
         className={styles.slider}
         type="range"
+        data-track="Demo: dragged the melting-code slider"
         min={0}
         max={150}
         step={2}
@@ -240,12 +255,12 @@ export default function Landing() {
           <span>decay</span>
         </a>
         <nav aria-label="Main" className={styles.navLinks}>
-          <a href="#how">How it works</a>
-          <a href="#pricing">Pricing</a>
-          <a href="#faq">FAQ</a>
-          <a href="/support">Support</a>
+          <a href="#how" data-track="Menu: How it works">How it works</a>
+          <a href="#pricing" data-track="Menu: Pricing">Pricing</a>
+          <a href="#faq" data-track="Menu: FAQ">FAQ</a>
+          <a href="/support" data-track="Menu: Support">Support</a>
         </nav>
-        <CtaButton appStoreUrl={p.appStoreUrl} email={p.email} />
+        <CtaButton appStoreUrl={p.appStoreUrl} email={p.email} where="top menu" />
       </header>
 
       <main id="main">
@@ -259,8 +274,8 @@ export default function Landing() {
               to buy now, plus a second and third chance, instead of a code they forget.
             </p>
             <div className={styles.ctaRow}>
-              <CtaButton appStoreUrl={p.appStoreUrl} email={p.email} big />
-              <a className={`${styles.btn} ${styles.btnGhost} ${styles.btnBig}`} href="#how">
+              <CtaButton appStoreUrl={p.appStoreUrl} email={p.email} big where="hero" />
+              <a className={`${styles.btn} ${styles.btnGhost} ${styles.btnBig}`} href="#how" data-track="See how it works (hero)">
                 See how it works
               </a>
             </div>
@@ -425,7 +440,7 @@ export default function Landing() {
           <div className={styles.faq}>
             {FAQ.map((f) => (
               <details key={f.q} className={styles.faqItem}>
-                <summary>{f.q}</summary>
+                <summary data-track={`FAQ: ${f.q}`}>{f.q}</summary>
                 <p>{f.a}</p>
               </details>
             ))}
@@ -436,7 +451,7 @@ export default function Landing() {
         <section className={styles.final}>
           <Mark size={72} />
           <h2 className={styles.h2}>Give your next subscriber a reason to buy today.</h2>
-          <CtaButton appStoreUrl={p.appStoreUrl} email={p.email} big />
+          <CtaButton appStoreUrl={p.appStoreUrl} email={p.email} big where="bottom" />
         </section>
       </main>
 
@@ -450,9 +465,9 @@ export default function Landing() {
             <p className={styles.small}>Discount codes that melt over time.</p>
           </div>
           <nav aria-label="Legal and help" className={styles.footerLinks}>
-            <a href="/support">Support</a>
-            <a href="/privacy">Privacy policy</a>
-            <a href="/terms">Terms of service</a>
+            <a href="/support" data-track="Footer: Support">Support</a>
+            <a href="/privacy" data-track="Footer: Privacy policy">Privacy policy</a>
+            <a href="/terms" data-track="Footer: Terms of service">Terms of service</a>
             <a href={`mailto:${p.email}`}>{p.email}</a>
           </nav>
           <address className={styles.legal}>
@@ -468,7 +483,7 @@ export default function Landing() {
           </address>
         </div>
         <p className={styles.fine}>
-          © {year} {p.name}. This site uses no tracking or advertising cookies. Shopify and Klaviyo are trademarks of
+          © {year} {p.name}. This site uses no cookies. Shopify and Klaviyo are trademarks of
           their respective owners; Decay is an independent app and is not made by Shopify or Klaviyo.
         </p>
       </footer>

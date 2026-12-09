@@ -62,6 +62,25 @@ const MIGRATIONS = [
      expires_at TIMESTAMPTZ NOT NULL
    )`,
   `ALTER TABLE decay_shop ADD COLUMN IF NOT EXISTS embed_seen_at TIMESTAMPTZ`,
+  // Website statistics (getdecay.site). No cookies: "visitor" is a hash of IP +
+  // browser + a salt that changes every day, so nobody can be followed across days.
+  `CREATE TABLE IF NOT EXISTS decay_site_event (
+     id           BIGSERIAL PRIMARY KEY,
+     ts           TIMESTAMPTZ NOT NULL DEFAULT now(),
+     kind         TEXT NOT NULL,
+     path         TEXT NOT NULL,
+     label        TEXT,
+     href         TEXT,
+     ref_host     TEXT,
+     utm_source   TEXT,
+     utm_medium   TEXT,
+     utm_campaign TEXT,
+     visitor      TEXT NOT NULL,
+     device       TEXT,
+     browser      TEXT
+   )`,
+  `CREATE INDEX IF NOT EXISTS decay_site_event_ts ON decay_site_event (ts)`,
+  `DELETE FROM decay_site_event WHERE ts < now() - interval '400 days'`,
 ];
 
 export function migrate(): Promise<void> {
