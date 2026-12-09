@@ -299,34 +299,6 @@ function DemoClip() {
   );
 }
 
-/** Shows the email address and copies it: mailto links do nothing for people on webmail. */
-function CopyEmail({ email }: { email: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <span className={styles.copyEmail}>
-      <a href={`mailto:${email}`} data-track="Contact: email link">
-        {email}
-      </a>
-      <button
-        type="button"
-        className={`${styles.btn} ${styles.btnGhost}`}
-        data-track="Contact: copy email"
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(email);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-          } catch {
-            window.location.href = `mailto:${email}`;
-          }
-        }}
-      >
-        {copied ? "Copied!" : "Copy email"}
-      </button>
-    </span>
-  );
-}
-
 export default function Landing() {
   const p = useLoaderData<typeof loader>();
   const year = new Date().getFullYear();
@@ -531,13 +503,13 @@ export default function Landing() {
             />
             <div>
               <h2 id="maker" className={styles.h3}>
-                Made by Thomas, in Bruges
+                Made by Thomas
               </h2>
               <p>
-                Hi, I'm Thomas. I work on ecommerce for Belgian brands, and I built Decay because I wanted discounts
-                with more urgency. Most welcome codes either sit in an inbox for weeks, or expire on a hard deadline
-                and lose everyone who needed a few more days. A code that slowly loses value felt like the fair middle
-                ground: the best deal for people who buy now, and still a reason to come back for those who don't.
+                Hi, I'm Thomas. I built Decay because I wanted discounts with more urgency. Most welcome codes either
+                sit in an inbox for weeks, or expire on a hard deadline and lose everyone who needed a few more days.
+                Decay fixes that: the best deal for people who buy now, and still a reason to come back for those who
+                don't.
               </p>
               <p>Questions, ideas or feedback? Book a call or send me an email. I reply within 24 hours.</p>
               <div className={styles.ctaRow}>
@@ -550,7 +522,9 @@ export default function Landing() {
                 >
                   Book a 15-min call
                 </a>
-                <CopyEmail email={p.email} />
+                <a className={`${styles.btn} ${styles.btnGhost}`} href={`mailto:${p.email}`} data-track="Contact: email">
+                  Send me an email
+                </a>
               </div>
             </div>
           </div>

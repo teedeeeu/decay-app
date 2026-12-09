@@ -162,9 +162,6 @@
 .maker p { color: var(--ink-2); margin: 0 0 14px; }
 .maker .h3 { font-size: 30px; margin-bottom: 12px; }
 .makerPhoto { width: 160px; height: 160px; border-radius: 50%; object-fit: cover; border: 4px solid #fff; box-shadow: 0 12px 30px -16px rgba(43, 20, 7, 0.5); }
-.copyEmail { display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.copyEmail a { font-weight: 600; }
-.copyEmail button { background: transparent; color: var(--ink); cursor: pointer; font: inherit; font-weight: 600; min-height: 48px; }
 
 /* Footer */
 .footer { background: var(--ink); color: #f3d9c4; padding: 48px 24px 32px; }
