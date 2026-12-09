@@ -81,6 +81,7 @@ const MIGRATIONS = [
    )`,
   `CREATE INDEX IF NOT EXISTS decay_site_event_ts ON decay_site_event (ts)`,
   `DELETE FROM decay_site_event WHERE ts < now() - interval '400 days'`,
+  `ALTER TABLE decay_site_event ADD COLUMN IF NOT EXISTS country TEXT`,
 ];
 
 export function migrate(): Promise<void> {

@@ -70,8 +70,9 @@ export default function Privacy() {
       <p>
         This website sets no cookies and uses no third-party analytics or advertising tools. To see how the site is
         used, we count page views and clicks on links and buttons ourselves, without cookies. For each visit we keep
-        the page, the button or link clicked, the referring website, any campaign tags in the link (utm_…), and the
-        device type and browser family. To tell visitors apart within one day we store a one-way hash of your IP
+        the page, the button or link clicked, the referring website, any campaign tags in the link (utm_…), the
+        device type and browser family, and the country (looked up from the IP address on our own server at the
+        moment of the visit). To tell visitors apart within one day we store a one-way hash of your IP
         address and browser, combined with a secret that changes every day, so a visitor can't be recognised on
         another day or identified. We never store the IP address itself in these statistics, and we delete them
         after about 13 months. Our hosting provider keeps standard server logs (such as IP addresses) for a short

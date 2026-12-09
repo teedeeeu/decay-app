@@ -1,4 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import geoip from "geoip-country";
 
 import { q } from "../db.server";
 import { hit } from "./ratelimit.server";
@@ -36,6 +37,15 @@ export function browserOf(ua: string) {
   if (/Chrome\//.test(ua)) return "Chrome";
   if (/Safari\//.test(ua)) return "Safari";
   return "Other";
+}
+
+/** Two-letter country code from a built-in database, looked up on this server. Only the code is stored. */
+export function countryOf(ip: string): string | null {
+  try {
+    return geoip.lookup(ip)?.country ?? null;
+  } catch {
+    return null;
+  }
 }
 
 function clip(v: unknown, n: number): string | null {
@@ -89,8 +99,8 @@ export async function recordEvent(request: Request) {
   }
 
   await q(
-    `INSERT INTO decay_site_event (kind, path, label, href, ref_host, utm_source, utm_medium, utm_campaign, visitor, device, browser)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+    `INSERT INTO decay_site_event (kind, path, label, href, ref_host, utm_source, utm_medium, utm_campaign, visitor, device, browser, country)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
     [
       kind,
       path,
@@ -103,6 +113,7 @@ export async function recordEvent(request: Request) {
       visitor,
       deviceOf(ua),
       browserOf(ua),
+      countryOf(ip),
     ],
   );
 }
@@ -140,7 +151,7 @@ export async function loadStats(days: number) {
       count(DISTINCT visitor) FILTER (WHERE kind = 'click' AND label ILIKE 'CTA%') AS cta_visitors
     FROM decay_site_event WHERE ${where}`;
 
-  const [cur, before, daily, pages, sources, campaigns, clicks, devices, browsers] = await Promise.all([
+  const [cur, before, daily, pages, sources, campaigns, clicks, devices, browsers, countries] = await Promise.all([
     q(totalsSql(range), [days]),
     q(totalsSql(prev), [days]),
     q(
@@ -188,6 +199,11 @@ export async function loadStats(days: number) {
        WHERE kind = 'pageview' AND ${range} GROUP BY 1 ORDER BY n DESC`,
       [days],
     ),
+    q(
+      `SELECT coalesce(country, '??') AS name, count(DISTINCT visitor) AS n FROM decay_site_event
+       WHERE kind = 'pageview' AND ${range} GROUP BY 1 ORDER BY n DESC LIMIT 15`,
+      [days],
+    ),
   ]);
 
   const num = (r: Row) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === "string" && /^\d+$/.test(v) ? Number(v) : v]));
@@ -203,5 +219,6 @@ export async function loadStats(days: number) {
     clicks: clicks.rows.map(num),
     devices: devices.rows.map(num),
     browsers: browsers.rows.map(num),
+    countries: countries.rows.map(num),
   };
 }

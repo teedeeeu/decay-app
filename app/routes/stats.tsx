@@ -119,6 +119,21 @@ function Ranked({ items, unit, second }: { items: Item[]; unit: string; second?:
 
 type Day = { day: string; visitors: number; pageviews: number; clicks: number };
 
+const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
+
+/** "BE" → "🇧🇪 Belgium"; unknown (local or private addresses) → "Unknown". */
+function countryLabel(code: string) {
+  if (!/^[A-Z]{2}$/.test(code)) return "Unknown";
+  const flag = String.fromCodePoint(...[...code].map((c) => 0x1f1a5 + c.charCodeAt(0)));
+  let name = code;
+  try {
+    name = regionNames.of(code) || code;
+  } catch {
+    name = code;
+  }
+  return `${flag} ${name}`;
+}
+
 function dayLabel(iso: string, withWeekday = false) {
   const d = new Date(`${iso}T12:00:00Z`);
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(withWeekday ? { weekday: "short" } : {}), timeZone: "UTC" });
@@ -277,6 +292,9 @@ export default function Stats() {
           </Card>
           <Card title="Where visitors came from" note="The site that linked to you, or the utm_source of your link.">
             <Ranked items={s.sources as Item[]} unit="Visitors" />
+          </Card>
+          <Card title="Countries" note="From the visitor's IP address at the moment of the visit; the address itself isn't stored.">
+            <Ranked items={(s.countries as Item[]).map((i) => ({ ...i, name: countryLabel(i.name) }))} unit="Visitors" />
           </Card>
           <Card title="Pages">
             <Ranked
