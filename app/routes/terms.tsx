@@ -10,9 +10,16 @@ export const loader = async ({ request }: { request: Request }) => {
 };
 
 export const meta = () => [
-  { title: "Decay – terms of service" },
+  { title: "Terms of service – Decay" },
+  { name: "description", content: "The terms for using Decay, the time-based discount code app for Shopify." },
   { tagName: "link", rel: "canonical", href: `${SITE_URL}/terms` },
-];
+  { property: "og:title", content: "Terms of service – Decay" },
+  { property: "og:description", content: "The terms for using Decay, the time-based discount code app for Shopify." },
+  { property: "og:url", content: `${SITE_URL}/terms` },
+  { property: "og:image", content: `${SITE_URL}/og.png` },
+  { property: "og:site_name", content: "Decay" },
+  { tagName: "link", rel: "icon", href: "/icon.svg", type: "image/svg+xml" },
+]
 
 export default function Terms() {
   const p = useLoaderData<typeof loader>();

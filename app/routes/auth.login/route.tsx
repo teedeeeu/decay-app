@@ -1,6 +1,8 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { useLoaderData } from "react-router";
 
+export const meta = () => [{ title: "Open Decay from Shopify" }, { name: "robots", content: "noindex" }];
+
 import { login } from "../../shopify.server";
 import { publisher } from "../../lib/publisher.server";
 

@@ -10,9 +10,16 @@ export const loader = async ({ request }: { request: Request }) => {
 };
 
 export const meta = () => [
-  { title: "Decay – privacy policy" },
+  { title: "Privacy policy – Decay" },
+  { name: "description", content: "How Decay, the time-based discount code app for Shopify, handles store and customer data, and how to reach us." },
   { tagName: "link", rel: "canonical", href: `${SITE_URL}/privacy` },
-];
+  { property: "og:title", content: "Privacy policy – Decay" },
+  { property: "og:description", content: "How Decay, the time-based discount code app for Shopify, handles store and customer data, and how to reach us." },
+  { property: "og:url", content: `${SITE_URL}/privacy` },
+  { property: "og:image", content: `${SITE_URL}/og.png` },
+  { property: "og:site_name", content: "Decay" },
+  { tagName: "link", rel: "icon", href: "/icon.svg", type: "image/svg+xml" },
+]
 
 export default function Privacy() {
   const p = useLoaderData<typeof loader>();

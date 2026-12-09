@@ -10,9 +10,16 @@ export const loader = async ({ request }: { request: Request }) => {
 };
 
 export const meta = () => [
-  { title: "Decay – support" },
+  { title: "Support – Decay" },
+  { name: "description", content: "Help with Decay: setup, signup forms, Klaviyo and common questions about time-based discount codes on Shopify." },
   { tagName: "link", rel: "canonical", href: `${SITE_URL}/support` },
-];
+  { property: "og:title", content: "Support – Decay" },
+  { property: "og:description", content: "Help with Decay: setup, signup forms, Klaviyo and common questions about time-based discount codes on Shopify." },
+  { property: "og:url", content: `${SITE_URL}/support` },
+  { property: "og:image", content: `${SITE_URL}/og.png` },
+  { property: "og:site_name", content: "Decay" },
+  { tagName: "link", rel: "icon", href: "/icon.svg", type: "image/svg+xml" },
+]
 
 export default function Support() {
   const p = useLoaderData<typeof loader>();

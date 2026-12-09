@@ -15,23 +15,79 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   return { ...publisher(), origin: SITE_URL };
 };
 
-const TITLE = "Decay – discount codes that melt over time | Shopify app";
+const TITLE = "Decay – Time-Based Discount Codes for Shopify";
 const DESCRIPTION =
-  "Give every subscriber a code worth 50% today, 30% in two days and 10% after that. A native Shopify app that works with Klaviyo.";
+  "Welcome discount codes that drop in value over time: 50% today, 30% in two days, 10% after that. Unique codes for every signup. Works with Klaviyo and Shopify forms.";
+const IMAGE_ALT = "Decay: a discount code that melts from 50% to 30% to 10% over time";
 
 export const meta: MetaFunction<typeof loader> = ({ data }) => {
-  const image = `${data?.origin ?? ""}/og.png`;
+  const origin = data?.origin ?? SITE_URL;
+  const image = `${origin}/og.png`;
+  const appStoreUrl = data?.appStoreUrl || undefined;
+  const app = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "Decay",
+    alternateName: "Decay – time-based discount codes",
+    description: DESCRIPTION,
+    url: `${origin}/`,
+    image,
+    applicationCategory: "BusinessApplication",
+    applicationSubCategory: "Shopify app",
+    operatingSystem: "Shopify",
+    ...(appStoreUrl ? { downloadUrl: appStoreUrl, installUrl: appStoreUrl } : {}),
+    offers: [
+      { "@type": "Offer", name: "Free", price: "0", priceCurrency: "USD" },
+      {
+        "@type": "Offer",
+        name: "Monthly",
+        price: "2",
+        priceCurrency: "USD",
+        priceSpecification: { "@type": "UnitPriceSpecification", price: "2", priceCurrency: "USD", unitCode: "MON" },
+      },
+      {
+        "@type": "Offer",
+        name: "Yearly",
+        price: "19",
+        priceCurrency: "USD",
+        priceSpecification: { "@type": "UnitPriceSpecification", price: "19", priceCurrency: "USD", unitCode: "ANN" },
+      },
+    ],
+    publisher: {
+      "@type": "Organization",
+      name: data?.name && !data.name.startsWith("[") ? data.name : "Decay",
+      url: `${origin}/`,
+      email: data?.email,
+    },
+  };
+  const faq = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+  };
   return [
     { title: TITLE },
     { name: "description", content: DESCRIPTION },
+    { name: "robots", content: "index, follow, max-image-preview:large" },
+    { tagName: "link", rel: "canonical", href: `${origin}/` },
+    { property: "og:site_name", content: "Decay" },
     { property: "og:title", content: TITLE },
     { property: "og:description", content: DESCRIPTION },
     { property: "og:type", content: "website" },
+    { property: "og:url", content: `${origin}/` },
+    { property: "og:locale", content: "en_US" },
     { property: "og:image", content: image },
-    { property: "og:url", content: `${data?.origin ?? ""}/` },
-    { tagName: "link", rel: "canonical", href: `${data?.origin ?? ""}/` },
+    { property: "og:image:width", content: "1200" },
+    { property: "og:image:height", content: "630" },
+    { property: "og:image:alt", content: IMAGE_ALT },
     { name: "twitter:card", content: "summary_large_image" },
+    { name: "twitter:title", content: TITLE },
+    { name: "twitter:description", content: DESCRIPTION },
+    { name: "twitter:image", content: image },
+    { name: "twitter:image:alt", content: IMAGE_ALT },
     { name: "theme-color", content: "#FF5A1F" },
+    { "script:ld+json": app },
+    { "script:ld+json": faq },
   ];
 };
 
@@ -141,7 +197,7 @@ function Melter() {
 const FAQ = [
   {
     q: "Do I need Klaviyo?",
-    a: "For per-customer codes, yes: the code is shown in your Klaviyo signup form and emailed by your Klaviyo flow. Fixed-schedule codes work without any email tool. Support for more email tools is planned.",
+    a: "No. Per-customer codes work with your theme's own Shopify newsletter form: the code is shown right after signup. With Klaviyo, Decay also sends the code to your welcome flow so it can be emailed. Fixed-schedule codes work without any form or email tool.",
   },
   {
     q: "Does it need Shopify Plus?",
@@ -196,7 +252,7 @@ export default function Landing() {
         {/* Hero */}
         <section className={styles.hero}>
           <div className={styles.heroText}>
-            <p className={styles.eyebrow}>A Shopify app for welcome offers</p>
+            <p className={styles.eyebrow}>Time-based discount codes for Shopify</p>
             <h1 className={styles.h1}>Discount codes that melt.</h1>
             <p className={styles.lead}>
               Give every new subscriber a code worth 50% today, 30% in two days and 10% after that. They get a reason
@@ -208,7 +264,7 @@ export default function Landing() {
                 See how it works
               </a>
             </div>
-            <p className={styles.small}>Free plan · Works with Klaviyo · Every Shopify plan</p>
+            <p className={styles.small}>Free plan · Shopify forms and Klaviyo · Every Shopify plan</p>
           </div>
           <Melter />
         </section>
@@ -250,10 +306,10 @@ export default function Landing() {
             </li>
             <li>
               <span className={styles.stepNum}>2</span>
-              <h3 className={styles.h3}>Link your Klaviyo signup form</h3>
+              <h3 className={styles.h3}>Link your signup form</h3>
               <p>
-                Write {"{DECAY_CODE}"} in the form's success message and pick the form in Decay. Your welcome flow sends
-                the code with {"{{ event.code }}"}.
+                Use your theme's newsletter form or a Klaviyo form: write {"{DECAY_CODE}"} in its success message and pick
+                the form in Decay. With Klaviyo, your welcome flow can also email the code with {"{{ event.code }}"}.
               </p>
             </li>
             <li>
