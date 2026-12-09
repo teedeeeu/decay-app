@@ -29,7 +29,7 @@ export default function Support() {
       <h1>Decay – support</h1>
       <p>
         Email <a href={`mailto:${p.email}`}>{p.email}</a> with your store's myshopify.com address and what you were
-        trying to do. We answer within two working days.
+        trying to do. We answer within 24 hours.
       </p>
       <h2>Common questions</h2>
       <h3>The code gives no discount</h3>

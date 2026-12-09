@@ -141,6 +141,31 @@
 }
 .final .h2 { margin: 16px auto 24px; }
 
+/* Works with */
+.worksWith {
+  max-width: 1160px; margin: 0 auto; padding: 18px 24px 22px; border-top: 1px solid var(--line);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px;
+}
+.worksLabel { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-2); }
+.worksWith ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.worksWith li { font-family: var(--display); font-weight: 700; font-size: 16px; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; }
+
+/* Demo clip */
+.clip { display: block; width: 100%; max-width: 880px; height: auto; border-radius: 20px; border: 1px solid var(--line); background: #fff; box-shadow: 0 24px 60px -32px rgba(43, 20, 7, 0.45); }
+
+/* Use cases */
+.grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+.tag { font-size: 12px !important; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--tangerine-dark) !important; margin: 0 0 8px !important; }
+
+/* Made by */
+.maker { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 32px; align-items: start; max-width: 900px; }
+.maker p { color: var(--ink-2); margin: 0 0 14px; }
+.maker .h3 { font-size: 30px; margin-bottom: 12px; }
+.makerPhoto { width: 160px; height: 160px; border-radius: 50%; object-fit: cover; border: 4px solid #fff; box-shadow: 0 12px 30px -16px rgba(43, 20, 7, 0.5); }
+.copyEmail { display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.copyEmail a { font-weight: 600; }
+.copyEmail button { background: transparent; color: var(--ink); cursor: pointer; font: inherit; font-weight: 600; min-height: 48px; }
+
 /* Footer */
 .footer { background: var(--ink); color: #f3d9c4; padding: 48px 24px 32px; }
 .footer .small { color: #d9b89c; margin-top: 8px; }
@@ -154,8 +179,13 @@
 /* Phones and tablets */
 @media (max-width: 900px) {
   .hero { grid-template-columns: minmax(0, 1fr); padding-top: 24px; gap: 36px; }
-  .grid3, .grid2, .steps, .features { grid-template-columns: minmax(0, 1fr); }
+  .grid3, .grid2, .grid4, .steps, .features { grid-template-columns: minmax(0, 1fr); }
+  .maker { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .makerPhoto { width: 120px; height: 120px; }
   .navLinks { order: 3; width: 100%; margin-left: 0; gap: 16px; }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .btn, .seg { transition: none; }

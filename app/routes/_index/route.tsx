@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { LoaderFunctionArgs, MetaFunction, LinksFunction } from "react-router";
 import { redirect, useLoaderData } from "react-router";
 import "@fontsource-variable/bricolage-grotesque";
@@ -240,6 +240,93 @@ const FAQ = [
   },
 ];
 
+const BOOKING_URL = "https://calendar.app.google/i9gbVdPbeQDZYhKw5";
+
+const USE_CASES = [
+  {
+    mode: "Per-customer countdown",
+    title: "Welcome offer",
+    text: "Every new subscriber gets their own code, counting down from the moment they sign up.",
+    example: "50% today → 30% from day 2 → 10% from day 4",
+  },
+  {
+    mode: "Fixed schedule",
+    title: "Early-bird launch",
+    text: "Reward the people who buy a new product or collection first.",
+    example: "30% on launch day → 20% the day after → 10% until Sunday",
+  },
+  {
+    mode: "Fixed schedule",
+    title: "Black Friday weekend",
+    text: "One code for your whole list, with a reason to buy on Friday instead of Monday.",
+    example: "40% Friday → 25% Saturday → 10% Sunday",
+  },
+  {
+    mode: "Fixed schedule",
+    title: "Win-back email",
+    text: "Bring lapsed customers back with an offer that gets less generous the longer they wait.",
+    example: "25% this week → 15% next week → then it ends",
+  },
+];
+
+/** 16-second silent loop of the customer flow. Paused for people who prefer reduced motion. */
+function DemoClip() {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (mq.matches) {
+      setReduced(true);
+      ref.current?.pause();
+    }
+  }, []);
+  return (
+    <video
+      ref={ref}
+      className={styles.clip}
+      src="/demo-loop.mp4"
+      poster="/demo-poster.jpg"
+      width={960}
+      height={600}
+      autoPlay
+      muted
+      loop
+      playsInline
+      controls={reduced}
+      preload="metadata"
+      aria-label="A shopper signs up, gets a 50% code on screen, and sees it applied in the cart and at checkout."
+    />
+  );
+}
+
+/** Shows the email address and copies it: mailto links do nothing for people on webmail. */
+function CopyEmail({ email }: { email: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <span className={styles.copyEmail}>
+      <a href={`mailto:${email}`} data-track="Contact: email link">
+        {email}
+      </a>
+      <button
+        type="button"
+        className={`${styles.btn} ${styles.btnGhost}`}
+        data-track="Contact: copy email"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(email);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+          } catch {
+            window.location.href = `mailto:${email}`;
+          }
+        }}
+      >
+        {copied ? "Copied!" : "Copy email"}
+      </button>
+    </span>
+  );
+}
+
 export default function Landing() {
   const p = useLoaderData<typeof loader>();
   const year = new Date().getFullYear();
@@ -279,9 +366,21 @@ export default function Landing() {
                 See how it works
               </a>
             </div>
-            <p className={styles.small}>Free plan · Shopify forms and Klaviyo · Every Shopify plan</p>
+            <p className={styles.small}>Free plan · Set up in 5 minutes · Billed through Shopify</p>
           </div>
           <Melter />
+        </section>
+
+        {/* Works with */}
+        <section className={styles.worksWith} aria-label="Works with">
+          <span className={styles.worksLabel}>Works with</span>
+          <ul>
+            <li>Shopify &amp; Shopify Plus</li>
+            <li>Shopify newsletter forms</li>
+            <li>Klaviyo</li>
+            <li>Any theme</li>
+            <li>Every market &amp; currency</li>
+          </ul>
         </section>
 
         {/* Why */}
@@ -303,6 +402,21 @@ export default function Landing() {
               <p>Best value for fast buyers, and still worth something to slower ones. Urgency without a cliff.</p>
             </article>
           </div>
+        </section>
+
+        {/* Demo clip */}
+        <section className={styles.section} aria-labelledby="see">
+          <h2 id="see" className={styles.h2}>
+            What your customer sees
+          </h2>
+          <DemoClip />
+          <p className={styles.note}>
+            Real screens from a test store: signup, the code, the cart and checkout.{" "}
+            <a href="/screencast.mp4" data-track="Demo: full walkthrough video">
+              Watch the full 4-minute walkthrough
+            </a>
+            , including the merchant side.
+          </p>
         </section>
 
         {/* How */}
@@ -357,6 +471,23 @@ export default function Landing() {
           </div>
         </section>
 
+        {/* Use cases */}
+        <section className={styles.section} aria-labelledby="uses">
+          <h2 id="uses" className={styles.h2}>
+            Use it for more than welcome codes
+          </h2>
+          <div className={styles.grid4}>
+            {USE_CASES.map((u) => (
+              <article key={u.title} className={styles.card}>
+                <p className={styles.tag}>{u.mode}</p>
+                <h3 className={styles.h3}>{u.title}</h3>
+                <p>{u.text}</p>
+                <p className={styles.example}>{u.example}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
         {/* Built right */}
         <section className={styles.section} aria-labelledby="built">
           <h2 id="built" className={styles.h2}>
@@ -385,6 +516,44 @@ export default function Landing() {
               it.
             </li>
           </ul>
+        </section>
+
+        {/* Made by */}
+        <section className={styles.section} aria-labelledby="maker">
+          <div className={styles.maker}>
+            <img
+              src="/thomas.jpg"
+              alt="Thomas, the maker of Decay"
+              width={160}
+              height={160}
+              loading="lazy"
+              className={styles.makerPhoto}
+            />
+            <div>
+              <h2 id="maker" className={styles.h3}>
+                Made by Thomas, in Bruges
+              </h2>
+              <p>
+                Hi, I'm Thomas. I work on ecommerce for Belgian brands, and I built Decay because I wanted discounts
+                with more urgency. Most welcome codes either sit in an inbox for weeks, or expire on a hard deadline
+                and lose everyone who needed a few more days. A code that slowly loses value felt like the fair middle
+                ground: the best deal for people who buy now, and still a reason to come back for those who don't.
+              </p>
+              <p>Questions, ideas or feedback? Book a call or send me an email. I reply within 24 hours.</p>
+              <div className={styles.ctaRow}>
+                <a
+                  className={`${styles.btn} ${styles.btnPrimary}`}
+                  href={BOOKING_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-track="Contact: book a 15-min call"
+                >
+                  Book a 15-min call
+                </a>
+                <CopyEmail email={p.email} />
+              </div>
+            </div>
+          </div>
         </section>
 
         {/* Pricing */}
@@ -450,8 +619,9 @@ export default function Landing() {
         {/* Final CTA */}
         <section className={styles.final}>
           <Mark size={72} />
-          <h2 className={styles.h2}>Give your next subscriber a reason to buy today.</h2>
+          <h2 className={styles.h2}>Set up your first melting code in 5 minutes.</h2>
           <CtaButton appStoreUrl={p.appStoreUrl} email={p.email} big where="bottom" />
+          <p className={styles.small}>Free plan · No code to install · Cancel anytime</p>
         </section>
       </main>
 
