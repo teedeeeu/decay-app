@@ -35,6 +35,14 @@ url = "https://decay-app.onrender.com/proxy"
 subpath = "decay"
 prefix = "apps"
 
+# Network access for the online store (required by Shopify since Dec 8, 2026).
+# Decay's storefront code talks to no external servers: the app embed's script
+# is served by Shopify (theme app extension assets), it only calls the store's
+# own app proxy (/apps/decay) and the store's /discount/ URL, and it links to
+# no other sites. An empty list is the declaration for that.
+[network_access]
+allowed_sources = []
+
 [webhooks]
 api_version = "2026-10"
 
