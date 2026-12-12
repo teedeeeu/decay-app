@@ -376,6 +376,23 @@ export default function Landing() {
           </div>
         </section>
 
+        {/* Use cases */}
+        <section className={styles.section} aria-labelledby="uses">
+          <h2 id="uses" className={styles.h2}>
+            Use it for more than welcome codes
+          </h2>
+          <div className={styles.grid4}>
+            {USE_CASES.map((u) => (
+              <article key={u.title} className={styles.card}>
+                <p className={styles.tag}>{u.mode}</p>
+                <h3 className={styles.h3}>{u.title}</h3>
+                <p>{u.text}</p>
+                <p className={styles.example}>{u.example}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
         {/* Demo clip */}
         <section className={styles.section} aria-labelledby="see">
           <h2 id="see" className={styles.h2}>
@@ -443,22 +460,6 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* Use cases */}
-        <section className={styles.section} aria-labelledby="uses">
-          <h2 id="uses" className={styles.h2}>
-            Use it for more than welcome codes
-          </h2>
-          <div className={styles.grid4}>
-            {USE_CASES.map((u) => (
-              <article key={u.title} className={styles.card}>
-                <p className={styles.tag}>{u.mode}</p>
-                <h3 className={styles.h3}>{u.title}</h3>
-                <p>{u.text}</p>
-                <p className={styles.example}>{u.example}</p>
-              </article>
-            ))}
-          </div>
-        </section>
 
         {/* Built right */}
         <section className={styles.section} aria-labelledby="built">
