@@ -1,10 +1,12 @@
-import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
-import { useLoaderData } from "react-router";
+import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
+import { useFetcher, useLoaderData } from "react-router";
+import { useEffect, useRef } from "react";
+import { useAppBridge } from "@shopify/app-bridge-react";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import { listDecayDiscountsWithError, newDecayDiscountUrl } from "../lib/admin.server";
 import { numericId } from "../lib/format";
-import { codesIssuedSince, getShopSettings, listMappings } from "../lib/shops.server";
+import { codesIssuedSince, getShopSettings, listMappings, recordReviewPrompt, shouldAskForReview } from "../lib/shops.server";
 import { clearPlanCache, freeCodesPerMonth, getPlan, planSelectionUrl, startOfMonthUTC } from "../lib/billing.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -29,10 +31,44 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     listError: list.error,
     createUrl,
     plan: { paid: plan.paid, name: plan.name, url: planSelectionUrl(shop, plan.handle), used: usedThisMonth, limit: freeCodesPerMonth() },
+    askReview: shouldAskForReview(settings, list.items.reduce((n, d) => n + d.timesUsed, 0)),
     embedSeen: Boolean(settings.embedSeenAt && Date.now() - new Date(settings.embedSeenAt).getTime() < 7 * 86400_000),
     embedUrl: `https://${shop}/admin/themes/current/editor?context=apps&activateAppId=${process.env.SHOPIFY_API_KEY}/decay-embed`,
   };
 };
+
+// Remembers what Shopify answered to the review request.
+export const action = async ({ request }: ActionFunctionArgs) => {
+  const { session } = await authenticate.admin(request);
+  const form = await request.formData();
+  if (form.get("intent") === "review-result") await recordReviewPrompt(session.shop, String(form.get("code") ?? ""));
+  return { ok: true };
+};
+
+/**
+ * Asks for an App Store review once a Decay code has actually been used at
+ * checkout: after the app has proven itself, never on first open, and with
+ * neutral wording (Shopify shows its own standard review modal).
+ */
+function ReviewRequest({ ask }: { ask: boolean }) {
+  const shopify = useAppBridge();
+  const fetcher = useFetcher();
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!ask || asked.current) return;
+    asked.current = true;
+    const t = setTimeout(async () => {
+      try {
+        const result: any = await (shopify as any).reviews.request();
+        fetcher.submit({ intent: "review-result", code: result?.code ?? (result?.success ? "success" : "unknown") }, { method: "post" });
+      } catch (err) {
+        console.error("[decay] review request failed", err);
+      }
+    }, 4000);
+    return () => clearTimeout(t);
+  }, [ask]);
+  return null;
+}
 
 function Step({ done, title, children }: { done: boolean; title: string; children: React.ReactNode }) {
   return (
@@ -47,12 +83,13 @@ function Step({ done, title, children }: { done: boolean; title: string; childre
 }
 
 export default function Index() {
-  const { settings, discounts, mappings, plan, embedUrl, listError, createUrl, embedSeen } = useLoaderData<typeof loader>();
+  const { settings, discounts, mappings, plan, embedUrl, listError, createUrl, embedSeen, askReview } = useLoaderData<typeof loader>();
   const hasDiscount = discounts.length > 0;
   const usesRelative = discounts.some((d) => d.mode === "relative");
 
   return (
     <s-page heading="Decay">
+      <ReviewRequest ask={askReview} />
       <s-button slot="primary-action" href={createUrl} target="_top">
         Create Decay discount
       </s-button>
@@ -117,6 +154,7 @@ export default function Index() {
               <s-table-header>Type</s-table-header>
               <s-table-header>Status</s-table-header>
               <s-table-header format="numeric">Codes issued</s-table-header>
+              <s-table-header format="numeric">Used</s-table-header>
             </s-table-header-row>
             <s-table-body>
               {discounts.map((d) => (
@@ -131,6 +169,7 @@ export default function Index() {
                     <s-badge tone={d.status === "ACTIVE" ? "success" : "neutral"}>{d.status.toLowerCase()}</s-badge>
                   </s-table-cell>
                   <s-table-cell>{d.mode === "relative" ? d.codesIssued : "–"}</s-table-cell>
+                  <s-table-cell>{d.timesUsed}</s-table-cell>
                 </s-table-row>
               ))}
             </s-table-body>

@@ -249,3 +249,21 @@ describe("privacy", () => {
     expect(rows[0].n).toBe(0);
   });
 });
+
+import { shouldAskForReview } from "../app/lib/shops.server";
+describe("review request", () => {
+  const base = { shop: "x", klaviyoConnected: false, klaviyoTestedAt: null, revealOnScreen: true, dailyCodeCap: 500, embedSeenAt: null, reviewPromptAt: null, reviewPromptResult: null } as any;
+  it("waits until a Decay code has been used", () => {
+    expect(shouldAskForReview(base, 0)).toBe(false);
+    expect(shouldAskForReview(base, 1)).toBe(true);
+  });
+  it("never asks again after a review or when the merchant can't review", () => {
+    expect(shouldAskForReview({ ...base, reviewPromptResult: "success", reviewPromptAt: new Date(0) }, 5)).toBe(false);
+    expect(shouldAskForReview({ ...base, reviewPromptResult: "already-reviewed", reviewPromptAt: new Date(0) }, 5)).toBe(false);
+  });
+  it("waits 60 days after Shopify's own limit stopped it", () => {
+    const now = Date.now();
+    expect(shouldAskForReview({ ...base, reviewPromptResult: "cooldown-period", reviewPromptAt: new Date(now - 10 * 86400_000) }, 5, now)).toBe(false);
+    expect(shouldAskForReview({ ...base, reviewPromptResult: "cooldown-period", reviewPromptAt: new Date(now - 61 * 86400_000) }, 5, now)).toBe(true);
+  });
+});

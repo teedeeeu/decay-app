@@ -9,6 +9,7 @@ export type DecayDiscountSummary = {
   mode: "fixed" | "relative" | "unknown";
   tiers: number;
   codesIssued: number;
+  timesUsed: number;
 };
 
 const LIST = `#graphql
@@ -18,7 +19,7 @@ const LIST = `#graphql
       nodes {
         id
         metafield(namespace: "$app", key: "decay-config") { jsonValue }
-        discount { __typename ... on DiscountCodeApp { title status } }
+        discount { __typename ... on DiscountCodeApp { title status asyncUsageCount } }
       }
     }
   }`;
@@ -54,6 +55,7 @@ export async function listDecayDiscountsWithError(
         mode: cfg.mode === "fixed" || cfg.mode === "relative" ? cfg.mode : "unknown",
         tiers: Array.isArray(cfg.tiers) ? cfg.tiers.length : 0,
         codesIssued: 0,
+        timesUsed: Number(n.discount.asyncUsageCount ?? 0),
       });
     }
     if (!conn?.pageInfo?.hasNextPage) break;

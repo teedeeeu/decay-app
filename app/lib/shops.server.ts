@@ -8,6 +8,8 @@ export type ShopSettings = {
   revealOnScreen: boolean;
   dailyCodeCap: number;
   embedSeenAt: Date | null;
+  reviewPromptAt: Date | null;
+  reviewPromptResult: string | null;
 };
 
 export async function ensureShop(shop: string) {
@@ -29,7 +31,30 @@ export async function getShopSettings(shop: string): Promise<ShopSettings> {
     revealOnScreen: r.reveal_on_screen,
     dailyCodeCap: r.daily_code_cap,
     embedSeenAt: r.embed_seen_at ?? null,
+    reviewPromptAt: r.review_prompt_at ?? null,
+    reviewPromptResult: r.review_prompt_result ?? null,
   };
+}
+
+// App Store review request (App Bridge Reviews API). Shopify enforces its own
+// limits (once per 60 days, three times a year); we also stop asking for good
+// once the merchant has reviewed or can't review.
+const FINAL_REVIEW_RESULTS = new Set(["success", "already-reviewed", "merchant-ineligible"]);
+const WAIT_REVIEW_RESULTS = new Set(["cooldown-period", "annual-limit-reached"]);
+
+export function shouldAskForReview(s: ShopSettings, codesUsed: number, now = Date.now()) {
+  if (codesUsed < 1) return false;
+  if (s.reviewPromptResult && FINAL_REVIEW_RESULTS.has(s.reviewPromptResult)) return false;
+  if (s.reviewPromptAt && now - new Date(s.reviewPromptAt).getTime() < 60 * 86400_000) return false;
+  return true;
+}
+
+/** Store what Shopify answered. Only answers that mean "not now" or "never" are remembered. */
+export async function recordReviewPrompt(shop: string, result: string) {
+  const code = String(result).slice(0, 40);
+  if (FINAL_REVIEW_RESULTS.has(code) || WAIT_REVIEW_RESULTS.has(code)) {
+    await q("UPDATE decay_shop SET review_prompt_at = now(), review_prompt_result = $2 WHERE shop = $1", [shop, code]);
+  }
 }
 
 /** The storefront embed called the app: remember it (at most once an hour). */
