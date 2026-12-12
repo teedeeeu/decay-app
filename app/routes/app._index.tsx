@@ -7,6 +7,7 @@ import { authenticate } from "../shopify.server";
 import { listDecayDiscountsWithError, newDecayDiscountUrl } from "../lib/admin.server";
 import { numericId } from "../lib/format";
 import { codesIssuedSince, getShopSettings, listMappings, recordReviewPrompt, shouldAskForReview } from "../lib/shops.server";
+import { publisher } from "../lib/publisher.server";
 import { clearPlanCache, freeCodesPerMonth, getPlan, planSelectionUrl, startOfMonthUTC } from "../lib/billing.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -33,9 +34,20 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     plan: { paid: plan.paid, name: plan.name, url: planSelectionUrl(shop, plan.handle), used: usedThisMonth, limit: freeCodesPerMonth() },
     askReview: shouldAskForReview(settings, list.items.reduce((n, d) => n + d.timesUsed, 0)),
     embedSeen: Boolean(settings.embedSeenAt && Date.now() - new Date(settings.embedSeenAt).getTime() < 7 * 86400_000),
+    support: supportLinks(shop),
     embedUrl: `https://${shop}/admin/themes/current/editor?context=apps&activateAppId=${process.env.SHOPIFY_API_KEY}/decay-embed`,
   };
 };
+
+// Pre-filled support email, so Thomas sees straight away which store writes.
+function supportLinks(shop: string) {
+  const subject = `Decay support – ${shop}`;
+  const body = `Store: ${shop}\n\nWhat are you trying to do, and what happens instead?\n\n`;
+  return {
+    email: `mailto:${publisher().email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
+    call: "https://calendar.app.google/i9gbVdPbeQDZYhKw5",
+  };
+}
 
 // Remembers what Shopify answered to the review request.
 export const action = async ({ request }: ActionFunctionArgs) => {
@@ -83,7 +95,7 @@ function Step({ done, title, children }: { done: boolean; title: string; childre
 }
 
 export default function Index() {
-  const { settings, discounts, mappings, plan, embedUrl, listError, createUrl, embedSeen, askReview } = useLoaderData<typeof loader>();
+  const { settings, discounts, mappings, plan, embedUrl, listError, createUrl, embedSeen, askReview, support } = useLoaderData<typeof loader>();
   const hasDiscount = discounts.length > 0;
   const usesRelative = discounts.some((d) => d.mode === "relative");
 
@@ -186,6 +198,19 @@ export default function Index() {
               : `${plan.used} of ${plan.limit} free per-customer codes used this month. Fixed schedules are always unlimited.`}
           </s-paragraph>
           <s-link href={plan.url} target="_top">{plan.paid ? "Change plan" : "Upgrade"}</s-link>
+        </s-stack>
+      </s-section>
+
+      <s-section slot="aside" heading="Need help?">
+        <s-stack gap="small-200">
+          <s-paragraph>Questions, or stuck setting something up? Email me and I'll reply within 24 hours.</s-paragraph>
+          <s-stack direction="inline" gap="small-200">
+            <s-button variant="primary" href={support.email} target="_blank">Email support</s-button>
+            <s-button href={support.call} target="_blank">Book a 15-min call</s-button>
+          </s-stack>
+          <s-paragraph>
+            Or read the step-by-step guide in <s-link href="/app/help">How it works</s-link>.
+          </s-paragraph>
         </s-stack>
       </s-section>
     </s-page>
