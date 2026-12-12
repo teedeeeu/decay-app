@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import type { LoaderFunctionArgs, MetaFunction, LinksFunction } from "react-router";
-import { redirect, useLoaderData } from "react-router";
+import type { ClientLoaderFunctionArgs, LoaderFunctionArgs, MetaFunction, LinksFunction } from "react-router";
+import { redirect, useLoaderData, useNavigate } from "react-router";
 import "@fontsource-variable/bricolage-grotesque";
 import { publisher } from "../../lib/publisher.server";
 import { SITE_URL } from "../../lib/site";
-import { toPublicSite } from "../../lib/site.server";
+import { isShopifyEmbeddedRequest, toPublicSite } from "../../lib/site.server";
 import styles from "./styles.module.css";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const url = new URL(request.url);
-  // Shopify opens the app URL with ?shop=… when a merchant launches it.
-  if (url.searchParams.get("shop")) throw redirect(`/app?${url.searchParams.toString()}`);
+  // Inside the Shopify admin this address is the app, never the website.
+  if (isShopifyEmbeddedRequest(request)) throw redirect(`/app${url.search}`);
   toPublicSite(request);
   return { ...publisher(), origin: SITE_URL };
 };
@@ -299,8 +299,21 @@ function DemoClip() {
   );
 }
 
+// In-app navigation (e.g. the admin's back button returning to the app root)
+// reaches "/" without Shopify's parameters, so the server can't tell. In a
+// frame, this page is always the Shopify admin: go to the app home instead.
+export async function clientLoader({ request, serverLoader }: ClientLoaderFunctionArgs) {
+  if (window.top !== window.self) throw redirect(`/app${new URL(request.url).search}`);
+  return serverLoader();
+}
+
 export default function Landing() {
   const p = useLoaderData<typeof loader>();
+  const navigate = useNavigate();
+  useEffect(() => {
+    // Last safety net for a first load inside a frame without any Shopify signal.
+    if (window.top !== window.self) navigate(`/app${window.location.search}`, { replace: true });
+  }, [navigate]);
   const year = new Date().getFullYear();
 
   return (
