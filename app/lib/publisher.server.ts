@@ -8,6 +8,6 @@ export function publisher() {
     // Belgian enterprise number / VAT, e.g. BE 0123.456.789
     vat: process.env.PUBLISHER_VAT || "",
     // The App Store listing once it's live, e.g. https://apps.shopify.com/decay
-    appStoreUrl: process.env.APP_STORE_URL || "",
+    appStoreUrl: process.env.APP_STORE_URL || "https://apps.shopify.com/decay",
   };
 }
