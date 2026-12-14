@@ -308,6 +308,8 @@ function App() {
               <s-number-field
                   label={i === 0 ? "Value" : ""}
                   labelAccessibilityVisibility={i === 0 ? "visible" : "exclusive"}
+                  name={`tier-${i}-value`}
+                  defaultValue={saved.tiers[i]?.value ?? ""}
                   value={t.value}
                   min={0}
                   max={form.valueType === "percentage" ? 100 : undefined}
@@ -319,12 +321,16 @@ function App() {
                   <s-date-field
                     label={i === 0 ? "From date" : ""}
                     labelAccessibilityVisibility={i === 0 ? "visible" : "exclusive"}
+                    name={`tier-${i}-date`}
+                    defaultValue={saved.tiers[i]?.date ?? ""}
                     value={t.date}
                     onChange={(e) => setTier(i, { date: e.currentTarget.value })}
                   />
                   <s-select
                     label={i === 0 ? "Time" : ""}
                     labelAccessibilityVisibility={i === 0 ? "visible" : "exclusive"}
+                    name={`tier-${i}-time`}
+                    defaultValue={saved.tiers[i]?.time ?? ""}
                     value={t.time}
                     onChange={(e) => setTier(i, { time: e.currentTarget.value })}
                   >
@@ -339,6 +345,8 @@ function App() {
                   <s-number-field
                     label={i === 0 ? "From hour" : ""}
                     labelAccessibilityVisibility={i === 0 ? "visible" : "exclusive"}
+                    name={`tier-${i}-hours`}
+                    defaultValue={saved.tiers[i]?.afterHours ?? ""}
                     value={t.afterHours}
                     min={0}
                     step={2}
@@ -381,6 +389,8 @@ function App() {
             <s-text-field
               label="Code prefix"
               details="Codes look like WELCOME-0J3G2X7QPM. A–Z, 0–9 and -, up to 10 characters."
+              name="codePrefix"
+              defaultValue={saved.codePrefix}
               value={form.codePrefix}
               maxLength={10}
               onInput={(e) => set({ codePrefix: e.currentTarget.value.toUpperCase() })}
@@ -388,6 +398,8 @@ function App() {
             <s-number-field
               label="Code valid for"
               details="Hours after the code is issued, in 2-hour steps. 0 = no expiry (the discount's end date still applies)."
+              name="endsAfterHours"
+              defaultValue={saved.endsAfterHours}
               value={form.endsAfterHours}
               min={0}
               step={2}
@@ -408,7 +420,7 @@ function App() {
 
       <s-section heading="Applies to">
         <s-stack gap="base">
-          <s-select value={form.appliesTo} label="Products" onChange={(e) => set({ appliesTo: e.currentTarget.value })}>
+          <s-select name="appliesTo" defaultValue={saved.appliesTo} value={form.appliesTo} label="Products" onChange={(e) => set({ appliesTo: e.currentTarget.value })}>
             <s-option value="all">All products</s-option>
             <s-option value="collections">Specific collections</s-option>
             <s-option value="products">Specific products</s-option>
@@ -425,6 +437,8 @@ function App() {
           ) : null}
           <s-select
             label="Minimum purchase"
+            name="minimumType"
+            defaultValue={saved.minimumType}
             value={form.minimumType}
             onChange={(e) => set({ minimumType: e.currentTarget.value })}
           >
@@ -436,6 +450,8 @@ function App() {
             <s-number-field
               label={form.minimumType === "subtotal" ? "Minimum amount" : "Minimum items"}
               details="Counted over the products this discount applies to."
+              name="minimumValue"
+              defaultValue={saved.minimumValue}
               value={form.minimumValue}
               min={0}
               onInput={(e) => set({ minimumValue: e.currentTarget.value })}
