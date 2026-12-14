@@ -21,11 +21,17 @@ export default async () => {
 // Form state <-> stored config
 // ---------------------------------------------------------------------------
 
-const TIMES = Array.from({ length: 96 }, (_, i) => {
-  const h = String(Math.floor(i / 4)).padStart(2, "0");
-  const m = String((i % 4) * 15).padStart(2, "0");
-  return `${h}:${m}`;
-});
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+// Turns "9", "930", "9.30" or "9:30" into "09:30". Leaves anything else as typed.
+function normalizeTime(raw) {
+  const m = String(raw || "").trim().match(/^(\d{1,2})(?:[:.h]?(\d{2}))?$/);
+  if (!m) return String(raw || "").trim();
+  const h = Number(m[1]);
+  const min = Number(m[2] || 0);
+  if (h > 23 || min > 59) return String(raw).trim();
+  return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+}
 
 const DEFAULT_RELATIVE_TIERS = [
   { value: "50", afterHours: "0" },
@@ -67,7 +73,7 @@ function toConfig(f) {
     valueType: f.valueType,
     tiers: f.tiers.map((t) =>
       f.mode === "fixed"
-        ? { value: num(t.value), startsAt: t.date && t.time ? `${t.date}T${t.time}:00` : "" }
+        ? { value: num(t.value), startsAt: t.date && TIME_RE.test(t.time) ? `${t.date}T${t.time}:00` : "" }
         : { value: num(t.value), afterHours: num(t.afterHours) },
     ),
     ...(f.mode === "relative"
@@ -84,7 +90,7 @@ const MESSAGES = {
   noTiers: "Add at least one step.",
   tooManyTiers: "Too many steps.",
   invalidValue: "Every step needs a value above 0 (and at most 100%).",
-  invalidStart: "Every step needs a date and time.",
+  invalidStart: "Every step needs a date and a time like 09:00 (24-hour).",
   invalidAfterHours: "Every step needs a whole number of hours (0 or more).",
   oddHours: "Use an even number of hours (0, 2, 4, 6 …). Codes change value in 2-hour steps.",
   oddEndsAfter: "\"Code valid for\" must be an even number of hours (2-hour steps), or 0 for no expiry.",
@@ -326,20 +332,17 @@ function App() {
                     value={t.date}
                     onChange={(e) => setTier(i, { date: e.currentTarget.value })}
                   />
-                  <s-select
+                  <s-text-field
                     label={i === 0 ? "Time" : ""}
                     labelAccessibilityVisibility={i === 0 ? "visible" : "exclusive"}
                     name={`tier-${i}-time`}
                     defaultValue={saved.tiers[i]?.time ?? ""}
                     value={t.time}
-                    onChange={(e) => setTier(i, { time: e.currentTarget.value })}
-                  >
-                    {TIMES.map((x) => (
-                      <s-option key={x} value={x}>
-                        {x}
-                      </s-option>
-                    ))}
-                  </s-select>
+                    placeholder="09:00"
+                    maxLength={5}
+                    onInput={(e) => setTier(i, { time: e.currentTarget.value })}
+                    onChange={(e) => setTier(i, { time: normalizeTime(e.currentTarget.value) })}
+                  />
                 </>
               ) : (
                   <s-number-field
@@ -420,11 +423,15 @@ function App() {
 
       <s-section heading="Applies to">
         <s-stack gap="base">
-          <s-select name="appliesTo" defaultValue={saved.appliesTo} value={form.appliesTo} label="Products" onChange={(e) => set({ appliesTo: e.currentTarget.value })}>
-            <s-option value="all">All products</s-option>
-            <s-option value="collections">Specific collections</s-option>
-            <s-option value="products">Specific products</s-option>
-          </s-select>
+          <s-choice-list
+            label="Products"
+            name="appliesTo"
+            onChange={(e) => set({ appliesTo: e.currentTarget.values?.[0] || form.appliesTo })}
+          >
+            <s-choice value="all" selected={form.appliesTo === "all"}>All products</s-choice>
+            <s-choice value="collections" selected={form.appliesTo === "collections"}>Specific collections</s-choice>
+            <s-choice value="products" selected={form.appliesTo === "products"}>Specific products</s-choice>
+          </s-choice-list>
           {form.appliesTo !== "all" ? (
             <s-stack gap="small-200">
               <s-button onClick={() => pick(form.appliesTo === "products" ? "product" : "collection")}>
@@ -435,17 +442,17 @@ function App() {
               ))}
             </s-stack>
           ) : null}
-          <s-select
+          <s-choice-list
             label="Minimum purchase"
             name="minimumType"
-            defaultValue={saved.minimumType}
-            value={form.minimumType}
-            onChange={(e) => set({ minimumType: e.currentTarget.value })}
+            onChange={(e) => set({ minimumType: e.currentTarget.values?.[0] || form.minimumType })}
           >
-            <s-option value="none">No minimum</s-option>
-            <s-option value="subtotal">Minimum amount{currency ? ` (${currency})` : ""}</s-option>
-            <s-option value="quantity">Minimum number of items</s-option>
-          </s-select>
+            <s-choice value="none" selected={form.minimumType === "none"}>No minimum</s-choice>
+            <s-choice value="subtotal" selected={form.minimumType === "subtotal"}>
+              Minimum amount{currency ? ` (${currency})` : ""}
+            </s-choice>
+            <s-choice value="quantity" selected={form.minimumType === "quantity"}>Minimum number of items</s-choice>
+          </s-choice-list>
           {form.minimumType !== "none" ? (
             <s-number-field
               label={form.minimumType === "subtotal" ? "Minimum amount" : "Minimum items"}
