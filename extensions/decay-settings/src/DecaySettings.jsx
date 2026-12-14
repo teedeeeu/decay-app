@@ -339,7 +339,6 @@ function App() {
                     defaultValue={saved.tiers[i]?.time ?? ""}
                     value={t.time}
                     placeholder="09:00"
-                    maxLength={5}
                     onInput={(e) => setTier(i, { time: e.currentTarget.value })}
                     onChange={(e) => setTier(i, { time: normalizeTime(e.currentTarget.value) })}
                   />
