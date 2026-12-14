@@ -133,7 +133,9 @@ function App() {
     if (!stored) f.tiers = [{ value: "30", date: "", time: "09:00", afterHours: "0" }];
     return f;
   });
-  const [initial] = useState(form);
+  // Last saved settings. Shopify shows its save bar when the hidden field
+  // below differs from this baseline.
+  const [saved, setSaved] = useState(form);
   const [showErrors, setShowErrors] = useState(false);
   const [currency, setCurrency] = useState("");
   const [names, setNames] = useState({}); // gid -> title
@@ -190,6 +192,7 @@ function App() {
       value: JSON.stringify(buildInputVariables(config)),
       valueType: "json",
     });
+    setSaved(form);
   }
 
   function changeMode(mode) {
@@ -230,11 +233,16 @@ function App() {
     <s-function-settings
       onSubmit={(event) => event.waitUntil?.(save())}
       onReset={() => {
-        setForm(initial);
+        setForm(saved);
         setShowErrors(false);
       }}
     >
       <s-heading>Decay</s-heading>
+
+      {/* Lets Shopify see any change (tiers, pickers, choices) and show the save bar. */}
+      <s-box display="none">
+        <s-text-field label="" name="decaySettings" value={JSON.stringify(form)} defaultValue={JSON.stringify(saved)} />
+      </s-box>
 
       {showErrors && errors.length ? (
         <s-banner tone="critical" heading="Fix these before saving">
