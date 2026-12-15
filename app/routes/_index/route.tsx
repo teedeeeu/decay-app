@@ -17,8 +17,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
 const TITLE = "Decay – Time-Based Discount Codes for Shopify";
 const DESCRIPTION =
-  "Welcome discount codes that drop in value over time: 50% today, 30% in two days, 10% after that. Unique codes for every signup. Works with Klaviyo and Shopify forms.";
-const IMAGE_ALT = "Decay: a discount code that melts from 50% to 30% to 10% over time";
+  "Welcome discount codes that drop in value over time, in steps you choose. Unique codes for every signup. Works with Klaviyo and Shopify forms.";
+const IMAGE_ALT = "Decay: a discount code that melts to a lower value in steps over time";
 
 export const meta: MetaFunction<typeof loader> = ({ data }) => {
   const origin = data?.origin ?? SITE_URL;
@@ -98,19 +98,23 @@ export const links: LinksFunction = () => [
 
 // ---------------------------------------------------------------------------
 
-const STEPS = [
-  { from: 0, value: 50 },
-  { from: 48, value: 30 },
-  { from: 96, value: 10 },
-];
+// Example setups for the demo. Merchants pick their own values and timing.
+const PRESETS = [
+  { label: "Big welcome", unit: "%", steps: [{ from: 0, value: 50 }, { from: 48, value: 30 }, { from: 96, value: 10 }] },
+  { label: "Gentle", unit: "%", steps: [{ from: 0, value: 20 }, { from: 24, value: 10 }, { from: 72, value: 5 }] },
+  { label: "Fixed amount", unit: "€", steps: [{ from: 0, value: 15 }, { from: 48, value: 10 }, { from: 96, value: 5 }] },
+] as const;
+type Preset = (typeof PRESETS)[number];
 const EXPIRES = 144;
 
-function valueAt(hours: number) {
+function valueAt(preset: Preset, hours: number) {
   if (hours >= EXPIRES) return null;
-  let v = STEPS[0].value;
-  for (const s of STEPS) if (hours >= s.from) v = s.value;
+  let v: number = preset.steps[0].value;
+  for (const s of preset.steps) if (hours >= s.from) v = s.value;
   return v;
 }
+
+const fmt = (unit: string, v: number) => (unit === "%" ? `${v}%` : `${unit}${v}`);
 
 function Mark({ size = 40 }: { size?: number }) {
   return (
@@ -163,28 +167,45 @@ function CtaButton({
 
 function Melter() {
   const [hours, setHours] = useState(0);
-  const value = valueAt(hours);
+  const [pi, setPi] = useState(0);
+  const preset = PRESETS[pi];
+  const value = valueAt(preset, hours);
   const day = Math.floor(hours / 24);
   return (
     <div className={styles.melter}>
+      <div className={styles.presets} role="group" aria-label="Example setups">
+        {PRESETS.map((p, i) => (
+          <button
+            key={p.label}
+            type="button"
+            className={`${styles.preset} ${i === pi ? styles.presetOn : ""}`}
+            aria-pressed={i === pi}
+            data-track={`Demo: example setup ${p.label}`}
+            onClick={() => setPi(i)}
+          >
+            {p.label}
+            <span className={styles.presetSteps}>{p.steps.map((s) => fmt(p.unit, s.value)).join(" → ")}</span>
+          </button>
+        ))}
+      </div>
       <div className={styles.ticket}>
         <div className={styles.ticketTop}>
           <span className={styles.ticketLabel}>Your welcome code</span>
           <span className={styles.ticketCode}>WELCOME-0J3G2X7QPM</span>
         </div>
         <div className={styles.ticketValue} aria-live="polite">
-          {value === null ? <span className={styles.expired}>expired</span> : <>{value}% off</>}
+          {value === null ? <span className={styles.expired}>expired</span> : <>{fmt(preset.unit, value)} off</>}
         </div>
         <div className={styles.track} aria-hidden="true">
-          {STEPS.map((s, i) => {
-            const end = STEPS[i + 1]?.from ?? EXPIRES;
+          {preset.steps.map((s, i) => {
+            const end = preset.steps[i + 1]?.from ?? EXPIRES;
             return (
               <div
                 key={s.from}
                 className={`${styles.seg} ${hours >= s.from && hours < end ? styles.segOn : ""}`}
                 style={{ flex: end - s.from }}
               >
-                {s.value}%
+                {fmt(preset.unit, s.value)}
               </div>
             );
           })}
@@ -204,12 +225,18 @@ function Melter() {
         value={hours}
         onChange={(e) => setHours(Number(e.currentTarget.value))}
       />
-      <p className={styles.small}>Drag to see the code melt. You choose the steps and timing.</p>
+      <p className={styles.small}>
+        Example setups. Pick any percentages or amounts, up to 10 steps, with your own timing.
+      </p>
     </div>
   );
 }
 
 const FAQ = [
+  {
+    q: "Can I choose my own percentages?",
+    a: "Yes. Every step is yours: any percentage or fixed amount, as many steps as you need (up to 10), and the timing for each. The 50/30/10 on this page is just an example.",
+  },
   {
     q: "Do I need Klaviyo?",
     a: "No. Per-customer codes work with your theme's own Shopify newsletter form: the code is shown right after signup. With Klaviyo, Decay also sends the code to your welcome flow so it can be emailed. Fixed-schedule codes work without any form or email tool.",
@@ -247,7 +274,7 @@ const USE_CASES = [
     mode: "Per-customer countdown",
     title: "Welcome offer",
     text: "Every new subscriber gets their own code, counting down from the moment they sign up.",
-    example: "50% today → 30% from day 2 → 10% from day 4",
+    example: "€20 off today → €10 off from day 3 → then it ends",
   },
   {
     mode: "Fixed schedule",
@@ -342,8 +369,9 @@ export default function Landing() {
             <p className={styles.eyebrow}>Time-based discount codes for Shopify</p>
             <h1 className={styles.h1}>Discount codes that melt.</h1>
             <p className={styles.lead}>
-              Give every new subscriber a code worth 50% today, 30% in two days and 10% after that. They get a reason
-              to buy now, plus a second and third chance, instead of a code they forget.
+              Give every new subscriber a code that's worth the most right after signup, then drops in steps you
+              choose. For example 25% today, 15% tomorrow, 5% until Sunday. They get a reason to buy now, plus a
+              second chance, instead of a code they forget.
             </p>
             <div className={styles.ctaRow}>
               <CtaButton appStoreUrl={p.appStoreUrl} email={p.email} big where="hero" />
@@ -431,7 +459,7 @@ export default function Landing() {
               <span className={styles.stepNum}>1</span>
               <h3 className={styles.h3}>Create the discount in Shopify</h3>
               <p>
-                Discounts → Create → Decay. Set the steps (50% → 30% → 10%), how long codes last, and the products. All
+                Discounts → Create → Decay. Set your own steps (e.g. 20% → 10% → 5%), how long codes last, and the products. All
                 in Shopify's own discount screen.
               </p>
             </li>
@@ -454,6 +482,31 @@ export default function Landing() {
           </ol>
         </section>
 
+        {/* You decide */}
+        <section className={styles.section} aria-labelledby="decide">
+          <h2 id="decide" className={styles.h2}>
+            You decide how it melts
+          </h2>
+          <div className={styles.grid4}>
+            <article className={styles.card}>
+              <h3 className={styles.h3}>Value</h3>
+              <p>Any percentage, or a fixed amount in your currency.</p>
+            </article>
+            <article className={styles.card}>
+              <h3 className={styles.h3}>Steps</h3>
+              <p>Up to 10 per-customer steps, or 6 on a fixed schedule.</p>
+            </article>
+            <article className={styles.card}>
+              <h3 className={styles.h3}>Timing</h3>
+              <p>Each step starts when you want: hours after signup (in 2-hour blocks), or on dates you pick.</p>
+            </article>
+            <article className={styles.card}>
+              <h3 className={styles.h3}>Scope</h3>
+              <p>All products, specific collections or products, with an optional minimum purchase.</p>
+            </article>
+          </div>
+        </section>
+
         {/* Modes */}
         <section className={styles.section} aria-labelledby="modes">
           <h2 id="modes" className={styles.h2}>
@@ -463,7 +516,7 @@ export default function Landing() {
             <article className={styles.card}>
               <h3 className={styles.h3}>Per-customer countdown</h3>
               <p>Each subscriber's clock starts when they sign up.</p>
-              <p className={styles.example}>0 h: 50% → 48 h: 30% → 96 h: 10% → expires at 144 h</p>
+              <p className={styles.example}>0 h: 25% → 24 h: 15% → 72 h: 5% → expires after 7 days</p>
             </article>
             <article className={styles.card}>
               <h3 className={styles.h3}>Fixed schedule</h3>

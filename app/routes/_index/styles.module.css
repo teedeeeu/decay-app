@@ -81,6 +81,14 @@
   background: var(--cream-2); color: var(--ink-2); border-radius: 8px; transition: background 0.2s ease;
 }
 .segOn { background: var(--ink); color: var(--cream); }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.preset {
+  font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; text-align: left;
+  padding: 8px 12px; border-radius: 12px; border: 2px solid var(--ink); background: transparent; color: var(--ink);
+}
+.preset:hover { background: rgba(255, 255, 255, 0.25); }
+.presetOn, .presetOn:hover { background: var(--ink); color: var(--cream); }
+.presetSteps { display: block; font-weight: 500; font-size: 12px; opacity: 0.85; }
 .sliderLabel { display: block; margin-top: 20px; color: #fff; font-size: 15px; }
 .slider { width: 100%; margin-top: 8px; accent-color: var(--ink); height: 28px; }
 
