@@ -267,6 +267,9 @@ const FAQ = [
   },
 ];
 
+const DEMO_STORE_URL = "https://the-melt-shop-rpmkg6h0.myshopify.com";
+const DEMO_STORE_PASSWORD = "melt";
+
 const BOOKING_URL = "https://calendar.app.google/i9gbVdPbeQDZYhKw5";
 
 const USE_CASES = [
@@ -447,6 +450,27 @@ export default function Landing() {
             </a>
             , including the merchant side.
           </p>
+          <div className={`${styles.card} ${styles.demoStore}`}>
+            <div>
+              <h3 className={styles.h3}>Try it yourself in The Melt Shop</h3>
+              <p>
+                Our playful demo store. Sign up, get your own code and watch it lose value: 30% now, 20% in two
+                hours, 10% in four. Checkout only takes test payments.
+              </p>
+            </div>
+            {/* Shopify's storefront password form: one click lets visitors in without typing it. */}
+            <form method="post" action={`${DEMO_STORE_URL}/password`} target="_blank">
+              <input type="hidden" name="form_type" value="storefront_password" />
+              <input type="hidden" name="utf8" value="✓" />
+              <input type="hidden" name="password" value={DEMO_STORE_PASSWORD} />
+              <button type="submit" className={`${styles.btn} ${styles.btnPrimary}`} data-track="Demo store: open">
+                Open the demo store
+              </button>
+              <p className={styles.small}>
+                Asked for a password? It's <strong>{DEMO_STORE_PASSWORD}</strong>.
+              </p>
+            </form>
+          </div>
         </section>
 
         {/* How */}

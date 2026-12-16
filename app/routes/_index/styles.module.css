@@ -196,3 +196,9 @@
   .btn, .seg { transition: none; }
   .btn:hover { transform: none; }
 }
+
+/* Demo store invite under the demo clip */
+.demoStore { margin-top: 24px; display: flex; gap: 24px; align-items: center; justify-content: space-between; flex-wrap: wrap; background: var(--cream-2); }
+.demoStore p { margin: 0; max-width: 52ch; }
+.demoStore form { display: grid; gap: 8px; justify-items: start; }
+.demoStore form .small { color: var(--ink-2); }
